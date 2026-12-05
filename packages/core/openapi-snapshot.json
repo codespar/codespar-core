@@ -1,16 +1,16 @@
 {
   "snapshot": {
-    "source": "candidate:cce55beec8344321fcb382580c9725560abb6ca9/openapi-candidate.json",
-    "fetched_at": "2026-11-24T11:26:06.386Z",
-    "sha256": "36280a12590d60a70bd60e95a34502f105e93c6390a02efe9b9b11d1ab4b4d2a",
+    "source": "https://api.codespar.dev/openapi.json",
+    "fetched_at": "2026-12-05T03:58:43.533Z",
+    "sha256": "3b827483463ccd077f07165bba6ace0e9a5ac50159acd3e99325dfb547bcb8e9",
     "etag": null,
     "last_modified": null,
     "info": {
       "title": "CodeSpar AgentGate API",
       "version": "0.3.0"
     },
-    "paths": 341,
-    "operations": 403,
+    "paths": 342,
+    "operations": 404,
     "generator": "openapi-typescript@7.13.0"
   },
   "document": {
@@ -1868,6 +1868,26 @@
             "idempotent_replay": {
               "type": "boolean",
               "description": "True when this `attempt_id` had already settled and this is its recorded outcome, answered again: every other field is the ORIGINAL response, verbatim, and nothing was sent, held, sealed or published by this call. False on the call that settled it."
+            },
+            "obligation": {
+              "type": "object",
+              "properties": {
+                "reference": {
+                  "type": "string"
+                },
+                "attempt_id": {
+                  "type": "string"
+                },
+                "mandate_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "reference",
+                "attempt_id",
+                "mandate_id"
+              ],
+              "description": "Present only when a request named an `obligation_reference` that an EARLIER payment already settled under another `attempt_id`: that payment's reference, attempt and mandate (which can differ from the mandate in the URL when the authorization changed since). The rest of the body is that payment's recorded response, `idempotent_replay: true`."
             }
           },
           "required": [
@@ -2113,7 +2133,7 @@
                         "items": {
                           "type": "string"
                         },
-                        "description": "Present only with OAUTH_CONSENT_FLOW=consent. Not an RFC 9728 parameter: it repeats the authorization server's list, so a client that reads only this document learns a client secret is accepted."
+                        "description": "Present only while key-less consent is open (the KEYLESS_CONSENT switch). Not an RFC 9728 parameter: it repeats the authorization server's list, so a client that reads only this document learns a client secret is accepted."
                       }
                     },
                     "required": [
@@ -2168,7 +2188,7 @@
                         "items": {
                           "type": "string"
                         },
-                        "description": "Present only with OAUTH_CONSENT_FLOW=consent, as on the root copy. Not an RFC 9728 parameter: it repeats the authorization server's list, so a client that reads only this document learns a client secret is accepted."
+                        "description": "Present only while key-less consent is open, as on the root copy. Not an RFC 9728 parameter: it repeats the authorization server's list, so a client that reads only this document learns a client secret is accepted."
                       }
                     },
                     "required": [
@@ -2320,7 +2340,7 @@
         "get": {
           "security": [],
           "summary": "Authorization-server metadata (RFC 8414)",
-          "description": "The three endpoint URLs below, absolute under the issuer, plus what this server supports: `response_types_supported: [\"code\"]`, `grant_types_supported: [\"authorization_code\", \"refresh_token\"]`, `code_challenge_methods_supported: [\"S256\"]` and `token_endpoint_auth_methods_supported: [\"none\"]`, with `client_secret_basic` and `client_secret_post` added (and `offline_access` in `scopes_supported`) only when OAUTH_CONSENT_FLOW=consent.\n\nRead the last two together. `none` is every dynamically registered client: a PUBLIC client with no secret. The two secret methods are for a client CodeSpar registered ahead of time with a secret. PKCE S256 is mandatory for EVERY client, secret or not, rather than preferred. `plain` is never advertised and is refused at the authorize endpoint. Host-aware, like the document above.",
+          "description": "The three endpoint URLs below, absolute under the issuer, plus what this server supports: `response_types_supported: [\"code\"]`, `grant_types_supported: [\"authorization_code\", \"refresh_token\"]`, `code_challenge_methods_supported: [\"S256\"]` and `token_endpoint_auth_methods_supported: [\"none\"]`, with `client_secret_basic` and `client_secret_post` added (and `offline_access` in `scopes_supported`) only when key-less consent is open (the KEYLESS_CONSENT switch).\n\nRead the last two together. `none` is every dynamically registered client: a PUBLIC client with no secret. The two secret methods are for a client CodeSpar registered ahead of time with a secret. PKCE S256 is mandatory for EVERY client, secret or not, rather than preferred. `plain` is never advertised and is refused at the authorize endpoint. Host-aware, like the document above.",
           "responses": {
             "200": {
               "description": "OK",
@@ -2556,7 +2576,7 @@
         "get": {
           "security": [],
           "summary": "Consent page (RFC 6749 §4.1.1 authorization request)",
-          "description": "Returns `text/html`, NOT JSON: this is the leg a human completes in a browser, so a generated client should open it rather than call it. `response_type=code`, a registered `client_id`, a `redirect_uri` matching one registered for that client exactly, and `code_challenge` with `code_challenge_method=S256` are all required.\n\nErrors are rendered as HTML with status 400 and are NOT redirected: per RFC 6749 §4.1.2.1 an invalid `client_id`/`redirect_uri` must not be redirected to, and this endpoint keeps that posture for every error so a human sees the reason on the page. A scope request this server cannot satisfy is refused here, before the form asking for a key is drawn.\n\nWhere the deployment runs signed-in consent (`OAUTH_CONSENT_FLOW=consent`) no key is asked for: a valid request is held server-side and answered with a 302 to the web consent page, where a signed-in admin approves it. An unknown `client_id` or a `redirect_uri` that is not an exact registered match still gets the 400 page and is never redirected; every other refusal (`unsupported_response_type`, `invalid_request`, `invalid_scope`, `invalid_target` for a `resource` that is not this server's MCP endpoint) goes back to `redirect_uri` as an OAuth error with the `state`.",
+          "description": "Returns `text/html`, NOT JSON: this is the leg a human completes in a browser, so a generated client should open it rather than call it. `response_type=code`, a registered `client_id`, a `redirect_uri` matching one registered for that client exactly, and `code_challenge` with `code_challenge_method=S256` are all required.\n\nErrors are rendered as HTML with status 400 and are NOT redirected: per RFC 6749 §4.1.2.1 an invalid `client_id`/`redirect_uri` must not be redirected to, and this endpoint keeps that posture for every error so a human sees the reason on the page. A scope request this server cannot satisfy is refused here, before the form asking for a key is drawn.\n\nWhile signed-in consent is open (the `KEYLESS_CONSENT` switch) no key is asked for: a valid request is held server-side and answered with a 302 to the web consent page, where a signed-in admin approves it. An unknown `client_id` or a `redirect_uri` that is not an exact registered match still gets the 400 page and is never redirected; every other refusal (`unsupported_response_type`, `invalid_request`, `invalid_scope`, `invalid_target` for a `resource` that is not this server's MCP endpoint) goes back to `redirect_uri` as an OAuth error with the `state`.",
           "parameters": [
             {
               "schema": {
@@ -2670,7 +2690,7 @@
         "post": {
           "security": [],
           "summary": "Consent submit — exchanges a pasted API key for an authorization code",
-          "description": "`application/x-www-form-urlencoded`, submitted by the page above, not by a generated client. The form carries the same authorization-request parameters plus the API key the human pasted.\n\nOn success: 302 to `redirect_uri` with `code` and `state`. The code is single-use, short-lived, and bound to the tenant, the client, the redirect URI, the PKCE challenge AND the API key that authorized it — so revoking that key invalidates every token the code goes on to mint, and the token's scopes can never exceed the key's own. On refusal the page re-renders as HTML with 400.\n\nWhere the deployment runs signed-in consent (`OAUTH_CONSENT_FLOW=consent`) this answers 404 and mints no code: no key is accepted.",
+          "description": "`application/x-www-form-urlencoded`, submitted by the page above, not by a generated client. The form carries the same authorization-request parameters plus the API key the human pasted.\n\nOn success: 302 to `redirect_uri` with `code` and `state`. The code is single-use, short-lived, and bound to the tenant, the client, the redirect URI, the PKCE challenge AND the API key that authorized it — so revoking that key invalidates every token the code goes on to mint, and the token's scopes can never exceed the key's own. On refusal the page re-renders as HTML with 400.\n\nWhile signed-in consent is on for everyone (the `KEYLESS_CONSENT` switch) this answers 404 and mints no code: no key is accepted. While it is open only to the organizations a pilot list names, a key of one of those organizations is refused the same way, and any other organization's key is accepted.",
           "requestBody": {
             "content": {
               "application/x-www-form-urlencoded": {
@@ -3101,7 +3121,7 @@
         "post": {
           "security": [],
           "summary": "Signed-in consent — approve or deny a held authorization request",
-          "description": "The person's decision, made with a Clerk session token minted at the click (older than 120 seconds is 403 `user_token_stale`). Same headers as the read, and no Authorization header. An approval by an owner or admin of the project's organization makes a `full` grant; an approval by a member makes a `read_only` grant whose tool calls are limited to the read tools; a person with no role in that organization is refused `no_role`. Approve or deny, the answer is 200 with the URL to send the browser to: the client's redirect URI with `code` and `state` on approval, or with `error=access_denied` and `state` on deny.\n\nDecide-only refusals: `invalid_body` (400), `project_not_in_org` (403), and for an approval `no_role`, `not_open_yet`, `project_archived`, `live_not_available`, `no_grantable_scopes` (403) and `invalid_client` / `invalid_request` (400). None of them consumes the request. JSON `{ \"error\": \"<code>\" }`. `bearer_token_cannot_decide` (403, an Authorization header was sent), `unauthorized` (401, no valid service key), `user_token_required` / `user_token_invalid` / `user_token_identity_mismatch` / `user_token_wrong_party` (403), `user_token_verification_unconfigured` (503), `rate_limit_exceeded` (429 with `Retry-After`), `pending_not_found` (404), `handle_bound_to_other` (403), `pending_decided` (409), `pending_expired` (410), and 404 `consent_flow_disabled` when the deployment does not run signed-in consent.",
+          "description": "The person's decision, made with a Clerk session token minted at the click (older than 120 seconds is 403 `user_token_stale`). Same headers as the read, and no Authorization header. An approval by an owner or admin of the project's organization makes a `full` grant; an approval by a member makes a `read_only` grant whose tool calls are limited to the read tools; a person with no role in that organization is refused `no_role`. Approve or deny, the answer is 200 with the URL to send the browser to: the client's redirect URI with `code` and `state` on approval, or with `error=access_denied` and `state` on deny.\n\nDecide-only refusals: `invalid_body` (400), `project_not_in_org` (403), and for an approval `no_role`, `not_open_yet`, `project_archived`, `no_grantable_scopes` (403) and `invalid_client` / `invalid_request` (400). None of them consumes the request. JSON `{ \"error\": \"<code>\" }`. `bearer_token_cannot_decide` (403, an Authorization header was sent), `unauthorized` (401, no valid service key), `user_token_required` / `user_token_invalid` / `user_token_identity_mismatch` / `user_token_wrong_party` (403), `user_token_verification_unconfigured` (503), `rate_limit_exceeded` (429 with `Retry-After`), `pending_not_found` (404), `handle_bound_to_other` (403), `pending_decided` (409), `pending_expired` (410), and 404 `consent_flow_disabled` when the deployment does not run signed-in consent.",
           "parameters": [
             {
               "schema": {
@@ -4982,7 +5002,7 @@
                       "minLength": 1,
                       "maxLength": 128,
                       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
-                      "description": "The event type to subscribe to. Matching is EXACT string equality — there is no prefix and no wildcard, so `commerce.payment.succeeded` does not receive `commerce.payment.received`. A name outside the list below is accepted and recorded (`trigger.event_unknown`) rather than refused, so you can subscribe ahead of a release; until something emits it the subscription simply never fires. What this build emits: account_binding.closed, agent_autonomy.changed, api_key.mandate_bound, api_key.mandate_unbound, approval.decided, approval.pending, collect.attempt.cancelled, collect.attempt.expired, collect.attempt.failed, collect.attempt.issued, collect.attempt.ready, collect.attempt.superseded, collect.link.archived, collect.link.paused, collect.link.published, collect.payment.exception, collect.payment.paid, collect.refund.awaiting_decision, collect.refund.honored, collect.refund.required, commerce.account_entry_credit.received, commerce.account_entry_debit.received, commerce.account_launch_in.received, commerce.account_launch_out.received, commerce.account_status.changed, commerce.cashout.confirmed, commerce.charge.cancelled, commerce.charge.created, commerce.charge.expired, commerce.charge.expiry_notified, commerce.charge.failed, commerce.charge.paid, commerce.charge.payment_notified, commerce.charge.payment_received, commerce.dict_claim.cancelled, commerce.dict_claim.completed, commerce.dict_claim.confirmed, commerce.dict_claim.opened, commerce.dict_claim.waiting, commerce.internal_transfer_in.received, commerce.internal_transfer_out.received, commerce.mandate.expiring, commerce.mandate.granted, commerce.mandate.paused, commerce.mandate.resumed, commerce.mandate.revoked, commerce.onboarding.backgroundcheck_approved, commerce.onboarding.backgroundcheck_pending, commerce.onboarding.backgroundcheck_rejected, commerce.onboarding.documentscopy_approved, commerce.onboarding.documentscopy_pending, commerce.onboarding.documentscopy_processing, commerce.onboarding.documentscopy_rejected, commerce.onboarding.proposal_approved, commerce.onboarding.proposal_processing_documentscopy, commerce.onboarding.proposal_rejected, commerce.organization.paused, commerce.organization.resumed, commerce.payment.failed, commerce.payment.pending, commerce.payment.received, commerce.payment.refunded, commerce.payment.succeeded, commerce.payment.updated, commerce.pix_out.failed, commerce.pix_out.succeeded, commerce.pix_out.unconfirmed, commerce.pix_reversal_in.received, commerce.pix_reversal_out.received, commerce.recurrence.authorized, commerce.recurrence.cancelled, commerce.recurrence.cycle.accepted, commerce.recurrence.cycle.announced_late, commerce.recurrence.cycle.awaiting_instruction, commerce.recurrence.cycle.cancelled, commerce.recurrence.cycle.expired, commerce.recurrence.cycle.instruction_blocked, commerce.recurrence.cycle.instruction_missing, commerce.recurrence.cycle.instruction_refused, commerce.recurrence.cycle.paid, commerce.recurrence.cycle.queued_instruction_expired, commerce.recurrence.cycle.rejected, commerce.recurrence.cycle.scheduled, commerce.recurrence.cycle.settled_by_held_credit, commerce.recurrence.denied, commerce.recurrence.requested, commerce.recurrence.settlement_held, commerce.recurrence.settlement_hold_overdue, commerce.recurrence.settlement_hold_resolved, commerce.recurrence.settlement_possible_double_credit, commerce.rinne.observed, commerce.spend.failed, commerce.spend.settled, commerce.ted_in.succeeded, dda.boleto.registered, dda.subscription.activated, dda.subscription.failed, gate.paywall.charged, oauth.consent_denied, oauth.grant_created, oauth.grant_replaced, oauth.grant_revoked, payable.batch.completed, payable.batch.item_executed, payable.batch.item_refused, payable.rejected, project.archived, project.unarchived, proxy_call.failed, proxy_call.succeeded, sandbox.provisioning.account_bound, sandbox.provisioning.initial_credit, sandbox.provisioning.pix_key_registered, sandbox.provisioning.resumed, session.closed, space_credential_revocation.requested, spaces_consent.accepted, spaces_customer_account.resumed, spaces_customer_account.suspended, system.health.degraded, system.health.recovered, tool_call.failed, tool_call.succeeded, trigger.delivery.failed, trigger.paused_automatically, trigger.test_fire, user.signed_up, wallet.balance.below."
+                      "description": "The event type to subscribe to. Matching is EXACT string equality — there is no prefix and no wildcard, so `commerce.payment.succeeded` does not receive `commerce.payment.received`. A name outside the list below is accepted and recorded (`trigger.event_unknown`) rather than refused, so you can subscribe ahead of a release; until something emits it the subscription simply never fires. What this build emits: account_binding.closed, agent_autonomy.changed, api_key.mandate_binding_decline_undone, api_key.mandate_binding_declined, api_key.mandate_bound, api_key.mandate_unbound, approval.decided, approval.pending, collect.attempt.cancelled, collect.attempt.expired, collect.attempt.failed, collect.attempt.issued, collect.attempt.ready, collect.attempt.superseded, collect.link.archived, collect.link.paused, collect.link.published, collect.payment.exception, collect.payment.paid, collect.refund.awaiting_decision, collect.refund.honored, collect.refund.required, commerce.account_entry_credit.received, commerce.account_entry_debit.received, commerce.account_launch_in.received, commerce.account_launch_out.received, commerce.account_status.changed, commerce.cashout.confirmed, commerce.charge.cancelled, commerce.charge.created, commerce.charge.expired, commerce.charge.expiry_notified, commerce.charge.failed, commerce.charge.paid, commerce.charge.payment_notified, commerce.charge.payment_received, commerce.dict_claim.cancelled, commerce.dict_claim.completed, commerce.dict_claim.confirmed, commerce.dict_claim.opened, commerce.dict_claim.waiting, commerce.internal_transfer_in.received, commerce.internal_transfer_out.received, commerce.mandate.expiring, commerce.mandate.granted, commerce.mandate.paused, commerce.mandate.resumed, commerce.mandate.revoked, commerce.onboarding.backgroundcheck_approved, commerce.onboarding.backgroundcheck_pending, commerce.onboarding.backgroundcheck_rejected, commerce.onboarding.documentscopy_approved, commerce.onboarding.documentscopy_pending, commerce.onboarding.documentscopy_processing, commerce.onboarding.documentscopy_rejected, commerce.onboarding.proposal_approved, commerce.onboarding.proposal_processing_documentscopy, commerce.onboarding.proposal_rejected, commerce.organization.paused, commerce.organization.resumed, commerce.payment.failed, commerce.payment.pending, commerce.payment.received, commerce.payment.refunded, commerce.payment.succeeded, commerce.payment.updated, commerce.pix_out.failed, commerce.pix_out.succeeded, commerce.pix_out.unconfirmed, commerce.pix_reversal_in.received, commerce.pix_reversal_out.received, commerce.recurrence.authorized, commerce.recurrence.cancelled, commerce.recurrence.cycle.accepted, commerce.recurrence.cycle.announced_late, commerce.recurrence.cycle.awaiting_instruction, commerce.recurrence.cycle.cancelled, commerce.recurrence.cycle.expired, commerce.recurrence.cycle.instruction_blocked, commerce.recurrence.cycle.instruction_missing, commerce.recurrence.cycle.instruction_refused, commerce.recurrence.cycle.paid, commerce.recurrence.cycle.queued_instruction_expired, commerce.recurrence.cycle.rejected, commerce.recurrence.cycle.scheduled, commerce.recurrence.cycle.settled_by_held_credit, commerce.recurrence.denied, commerce.recurrence.requested, commerce.recurrence.settlement_held, commerce.recurrence.settlement_hold_overdue, commerce.recurrence.settlement_hold_resolved, commerce.recurrence.settlement_possible_double_credit, commerce.rinne.observed, commerce.spend.failed, commerce.spend.settled, commerce.ted_in.succeeded, dda.boleto.registered, dda.subscription.activated, dda.subscription.failed, gate.paywall.charged, mandate.binding_declined, mandate.binding_pending, mandate.binding_restored, oauth.consent_denied, oauth.grant_created, oauth.grant_replaced, oauth.grant_revoked, payable.batch.completed, payable.batch.item_executed, payable.batch.item_refused, payable.rejected, project.archived, project.unarchived, proxy_call.failed, proxy_call.succeeded, sandbox.provisioning.account_bound, sandbox.provisioning.initial_credit, sandbox.provisioning.pix_key_registered, sandbox.provisioning.resumed, session.closed, space_credential_revocation.requested, spaces_consent.accepted, spaces_customer_account.resumed, spaces_customer_account.suspended, system.health.degraded, system.health.recovered, tool_call.failed, tool_call.succeeded, trigger.delivery.failed, trigger.paused_automatically, trigger.test_fire, user.signed_up, wallet.balance.below, whatsapp.daily_cap.changed, whatsapp.pin_threshold.changed."
                     },
                     "server_id": {
                       "type": "string",
@@ -5364,7 +5384,7 @@
                       "minLength": 1,
                       "maxLength": 128,
                       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
-                      "description": "The event type to subscribe to. Matching is EXACT string equality — there is no prefix and no wildcard, so `commerce.payment.succeeded` does not receive `commerce.payment.received`. A name outside the list below is accepted and recorded (`trigger.event_unknown`) rather than refused, so you can subscribe ahead of a release; until something emits it the subscription simply never fires. What this build emits: account_binding.closed, agent_autonomy.changed, api_key.mandate_bound, api_key.mandate_unbound, approval.decided, approval.pending, collect.attempt.cancelled, collect.attempt.expired, collect.attempt.failed, collect.attempt.issued, collect.attempt.ready, collect.attempt.superseded, collect.link.archived, collect.link.paused, collect.link.published, collect.payment.exception, collect.payment.paid, collect.refund.awaiting_decision, collect.refund.honored, collect.refund.required, commerce.account_entry_credit.received, commerce.account_entry_debit.received, commerce.account_launch_in.received, commerce.account_launch_out.received, commerce.account_status.changed, commerce.cashout.confirmed, commerce.charge.cancelled, commerce.charge.created, commerce.charge.expired, commerce.charge.expiry_notified, commerce.charge.failed, commerce.charge.paid, commerce.charge.payment_notified, commerce.charge.payment_received, commerce.dict_claim.cancelled, commerce.dict_claim.completed, commerce.dict_claim.confirmed, commerce.dict_claim.opened, commerce.dict_claim.waiting, commerce.internal_transfer_in.received, commerce.internal_transfer_out.received, commerce.mandate.expiring, commerce.mandate.granted, commerce.mandate.paused, commerce.mandate.resumed, commerce.mandate.revoked, commerce.onboarding.backgroundcheck_approved, commerce.onboarding.backgroundcheck_pending, commerce.onboarding.backgroundcheck_rejected, commerce.onboarding.documentscopy_approved, commerce.onboarding.documentscopy_pending, commerce.onboarding.documentscopy_processing, commerce.onboarding.documentscopy_rejected, commerce.onboarding.proposal_approved, commerce.onboarding.proposal_processing_documentscopy, commerce.onboarding.proposal_rejected, commerce.organization.paused, commerce.organization.resumed, commerce.payment.failed, commerce.payment.pending, commerce.payment.received, commerce.payment.refunded, commerce.payment.succeeded, commerce.payment.updated, commerce.pix_out.failed, commerce.pix_out.succeeded, commerce.pix_out.unconfirmed, commerce.pix_reversal_in.received, commerce.pix_reversal_out.received, commerce.recurrence.authorized, commerce.recurrence.cancelled, commerce.recurrence.cycle.accepted, commerce.recurrence.cycle.announced_late, commerce.recurrence.cycle.awaiting_instruction, commerce.recurrence.cycle.cancelled, commerce.recurrence.cycle.expired, commerce.recurrence.cycle.instruction_blocked, commerce.recurrence.cycle.instruction_missing, commerce.recurrence.cycle.instruction_refused, commerce.recurrence.cycle.paid, commerce.recurrence.cycle.queued_instruction_expired, commerce.recurrence.cycle.rejected, commerce.recurrence.cycle.scheduled, commerce.recurrence.cycle.settled_by_held_credit, commerce.recurrence.denied, commerce.recurrence.requested, commerce.recurrence.settlement_held, commerce.recurrence.settlement_hold_overdue, commerce.recurrence.settlement_hold_resolved, commerce.recurrence.settlement_possible_double_credit, commerce.rinne.observed, commerce.spend.failed, commerce.spend.settled, commerce.ted_in.succeeded, dda.boleto.registered, dda.subscription.activated, dda.subscription.failed, gate.paywall.charged, oauth.consent_denied, oauth.grant_created, oauth.grant_replaced, oauth.grant_revoked, payable.batch.completed, payable.batch.item_executed, payable.batch.item_refused, payable.rejected, project.archived, project.unarchived, proxy_call.failed, proxy_call.succeeded, sandbox.provisioning.account_bound, sandbox.provisioning.initial_credit, sandbox.provisioning.pix_key_registered, sandbox.provisioning.resumed, session.closed, space_credential_revocation.requested, spaces_consent.accepted, spaces_customer_account.resumed, spaces_customer_account.suspended, system.health.degraded, system.health.recovered, tool_call.failed, tool_call.succeeded, trigger.delivery.failed, trigger.paused_automatically, trigger.test_fire, user.signed_up, wallet.balance.below."
+                      "description": "The event type to subscribe to. Matching is EXACT string equality — there is no prefix and no wildcard, so `commerce.payment.succeeded` does not receive `commerce.payment.received`. A name outside the list below is accepted and recorded (`trigger.event_unknown`) rather than refused, so you can subscribe ahead of a release; until something emits it the subscription simply never fires. What this build emits: account_binding.closed, agent_autonomy.changed, api_key.mandate_binding_decline_undone, api_key.mandate_binding_declined, api_key.mandate_bound, api_key.mandate_unbound, approval.decided, approval.pending, collect.attempt.cancelled, collect.attempt.expired, collect.attempt.failed, collect.attempt.issued, collect.attempt.ready, collect.attempt.superseded, collect.link.archived, collect.link.paused, collect.link.published, collect.payment.exception, collect.payment.paid, collect.refund.awaiting_decision, collect.refund.honored, collect.refund.required, commerce.account_entry_credit.received, commerce.account_entry_debit.received, commerce.account_launch_in.received, commerce.account_launch_out.received, commerce.account_status.changed, commerce.cashout.confirmed, commerce.charge.cancelled, commerce.charge.created, commerce.charge.expired, commerce.charge.expiry_notified, commerce.charge.failed, commerce.charge.paid, commerce.charge.payment_notified, commerce.charge.payment_received, commerce.dict_claim.cancelled, commerce.dict_claim.completed, commerce.dict_claim.confirmed, commerce.dict_claim.opened, commerce.dict_claim.waiting, commerce.internal_transfer_in.received, commerce.internal_transfer_out.received, commerce.mandate.expiring, commerce.mandate.granted, commerce.mandate.paused, commerce.mandate.resumed, commerce.mandate.revoked, commerce.onboarding.backgroundcheck_approved, commerce.onboarding.backgroundcheck_pending, commerce.onboarding.backgroundcheck_rejected, commerce.onboarding.documentscopy_approved, commerce.onboarding.documentscopy_pending, commerce.onboarding.documentscopy_processing, commerce.onboarding.documentscopy_rejected, commerce.onboarding.proposal_approved, commerce.onboarding.proposal_processing_documentscopy, commerce.onboarding.proposal_rejected, commerce.organization.paused, commerce.organization.resumed, commerce.payment.failed, commerce.payment.pending, commerce.payment.received, commerce.payment.refunded, commerce.payment.succeeded, commerce.payment.updated, commerce.pix_out.failed, commerce.pix_out.succeeded, commerce.pix_out.unconfirmed, commerce.pix_reversal_in.received, commerce.pix_reversal_out.received, commerce.recurrence.authorized, commerce.recurrence.cancelled, commerce.recurrence.cycle.accepted, commerce.recurrence.cycle.announced_late, commerce.recurrence.cycle.awaiting_instruction, commerce.recurrence.cycle.cancelled, commerce.recurrence.cycle.expired, commerce.recurrence.cycle.instruction_blocked, commerce.recurrence.cycle.instruction_missing, commerce.recurrence.cycle.instruction_refused, commerce.recurrence.cycle.paid, commerce.recurrence.cycle.queued_instruction_expired, commerce.recurrence.cycle.rejected, commerce.recurrence.cycle.scheduled, commerce.recurrence.cycle.settled_by_held_credit, commerce.recurrence.denied, commerce.recurrence.requested, commerce.recurrence.settlement_held, commerce.recurrence.settlement_hold_overdue, commerce.recurrence.settlement_hold_resolved, commerce.recurrence.settlement_possible_double_credit, commerce.rinne.observed, commerce.spend.failed, commerce.spend.settled, commerce.ted_in.succeeded, dda.boleto.registered, dda.subscription.activated, dda.subscription.failed, gate.paywall.charged, mandate.binding_declined, mandate.binding_pending, mandate.binding_restored, oauth.consent_denied, oauth.grant_created, oauth.grant_replaced, oauth.grant_revoked, payable.batch.completed, payable.batch.item_executed, payable.batch.item_refused, payable.rejected, project.archived, project.unarchived, proxy_call.failed, proxy_call.succeeded, sandbox.provisioning.account_bound, sandbox.provisioning.initial_credit, sandbox.provisioning.pix_key_registered, sandbox.provisioning.resumed, session.closed, space_credential_revocation.requested, spaces_consent.accepted, spaces_customer_account.resumed, spaces_customer_account.suspended, system.health.degraded, system.health.recovered, tool_call.failed, tool_call.succeeded, trigger.delivery.failed, trigger.paused_automatically, trigger.test_fire, user.signed_up, wallet.balance.below, whatsapp.daily_cap.changed, whatsapp.pin_threshold.changed."
                     },
                     "server_id": {
                       "type": "string",
@@ -7864,7 +7884,7 @@
       "/v1/account/balances": {
         "get": {
           "summary": "Account balances, per currency",
-          "description": "The sum of the balance caches of every non-closed wallet in the caller's project, one row per currency. `held_minor` is `balance_minor − available_minor`, the money open holds reserve. `open_holds` counts HOLD entries that no release or debit settles yet, paired by `metadata.hold_ref`, by `withdrawal_id` for owner withdrawals, or by `attempt_id` — the same pairing the hold sweeper uses.\n\n`currencies` is the ACCOUNT's money (`account`): every wallet in Live and where the own Test account rule does not apply; that account's wallet for a Test project with its own bound account; none (an empty list, never a zero) for a Test project the rule reaches with no account yet. The simulator's residue there is `simulator_legacy`, apart, with its totals.\n\nScoped to the organization AND the project: another project's wallets are in no sum.",
+          "description": "The sum of the balance caches of every non-closed wallet in the caller's project, one row per currency. `held_minor` is `balance_minor − available_minor`, the money open holds reserve. `open_holds` counts HOLD entries that no release or debit settles yet, paired by `metadata.hold_ref`, by `withdrawal_id` for owner withdrawals, or by `attempt_id` — the same pairing the hold sweeper uses.\n\n`currencies` is the ACCOUNT's money (`account`): the holder wallet of the project's PROVEN account binding, the same rule in Test and in Live (project-account.ts): the project setting `account_binding_id` when set; else the one proven own holder (the org-held binding carrying the org's recorded CNPJ, or the account the provisioning run opened for the project); else, in an org not declared PJ, the one proven person (verified identity, or a customer account the provisioning opened). No proven account: `currencies` is empty (never a zero) and `account.refusal` says why (`account_not_bound`, `account_not_proven`, `account_ambiguous` with the candidates, `account_designation_invalid`). `project_total` is the sum of every wallet of the project, never the account's balance; `wallets` lists each wallet with its id, kind, origin and balances; `usdc_accounts` lists every USDC wallet. In a Test project the wallets outside the account are also `simulator_legacy`.\n\nScoped to the organization AND the project: another project's wallets are in no sum.",
           "responses": {
             "200": {
               "description": "OK",
@@ -8022,7 +8042,7 @@
                             "checked_at"
                           ]
                         },
-                        "description": "Managed USDC addresses for the wallets included in this account's balance; absent on older APIs."
+                        "description": "Managed USDC addresses of EVERY wallet of the project that has one, the account's or not (each names its wallet); absent on older APIs."
                       },
                       "currencies": {
                         "type": "array",
@@ -8035,7 +8055,7 @@
                             "balance_minor": {
                               "type": "string",
                               "pattern": "^-?\\d+$",
-                              "description": "Σ wallet_balances.balance_minor over the ACCOUNT's non-closed wallets: every wallet of the project in Live and where `account.applies` is false; for a Test project with its own bound account, that account's wallet only."
+                              "description": "wallet_balances.balance_minor of the ACCOUNT's wallet: the holder wallet of the project's proven account binding (project-account.ts), the same in Test and in Live. Never the sum of the project's wallets (that is `project_total`)."
                             },
                             "available_minor": {
                               "type": "string",
@@ -8047,6 +8067,11 @@
                               "pattern": "^-?\\d+$",
                               "description": "balance − available: money reserved by open holds."
                             },
+                            "reserved_minor": {
+                              "type": "string",
+                              "pattern": "^-?\\d+$",
+                              "description": "The same figure as `held_minor` (balance − available), under the name the wallet reads use."
+                            },
                             "open_holds": {
                               "type": "integer",
                               "description": "HOLD entries no release or debit settles yet."
@@ -8057,21 +8082,22 @@
                             "balance_minor",
                             "available_minor",
                             "held_minor",
+                            "reserved_minor",
                             "open_holds"
                           ]
                         },
-                        "description": "The account's money only. Empty when `account.exists` is false (a Test project with no own account yet): the simulator's residue is never presented as the account's balance, nor as a zero one; it is in `simulator_legacy`."
+                        "description": "The account's money only. Empty when `account.exists` is false (no proven account: none bound, none proven, two candidates, or a designation naming none): the project's wallets are never summed and presented as the account; their sum is `project_total`, and each is in `wallets`."
                       },
                       "account": {
                         "type": "object",
                         "properties": {
                           "applies": {
                             "type": "boolean",
-                            "description": "The own Test account rule reaches this project: Test, the switch reaching its org, not a proof project."
+                            "description": "The account rule reaches this project. Always true since 27/11/2026: one rule, Test and Live."
                           },
                           "exists": {
                             "type": "boolean",
-                            "description": "There is an account whose money `currencies` shows. False only where the rule applies and no account is bound yet."
+                            "description": "There is a proven account whose money `currencies` shows. False when there is none, with `refusal` saying why."
                           },
                           "wallet_ids": {
                             "type": "array",
@@ -8093,6 +8119,196 @@
                               "null"
                             ],
                             "description": "With its own bound account: that account's funding source. Null otherwise."
+                          },
+                          "binding": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "binding_id": {
+                                "type": "string"
+                              },
+                              "consumer_id": {
+                                "type": "string"
+                              },
+                              "holder": {
+                                "type": "string",
+                                "enum": [
+                                  "org",
+                                  "consumer"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "project_holder",
+                                  "person"
+                                ]
+                              },
+                              "proof": {
+                                "type": "string",
+                                "enum": [
+                                  "org_record",
+                                  "org_pf_holder_record",
+                                  "org_pj_holder_record",
+                                  "provisioning_run",
+                                  "customer_provisioning_run",
+                                  "verified_identity",
+                                  "holder_read"
+                                ]
+                              },
+                              "designated": {
+                                "type": "boolean",
+                                "description": "Named by the project setting `account_binding_id`."
+                              }
+                            },
+                            "required": [
+                              "binding_id",
+                              "consumer_id",
+                              "holder",
+                              "kind",
+                              "proof",
+                              "designated"
+                            ],
+                            "description": "The proven account binding the account is (project-account.ts): its holder, kind and the record that proves it."
+                          },
+                          "refusal": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "account_not_bound",
+                                  "account_not_proven",
+                                  "account_ambiguous",
+                                  "account_designation_invalid"
+                                ]
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "candidates": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "binding_id": {
+                                      "type": "string"
+                                    },
+                                    "consumer_id": {
+                                      "type": "string"
+                                    },
+                                    "holder": {
+                                      "type": "string",
+                                      "enum": [
+                                        "org",
+                                        "consumer"
+                                      ]
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "project_holder",
+                                        "person",
+                                        "unproven"
+                                      ]
+                                    },
+                                    "proof": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "org_record",
+                                        "org_pf_holder_record",
+                                        "org_pj_holder_record",
+                                        "provisioning_run",
+                                        "customer_provisioning_run",
+                                        "verified_identity",
+                                        "holder_read"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "binding_id",
+                                    "consumer_id",
+                                    "holder",
+                                    "kind",
+                                    "proof"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "reason",
+                              "candidates"
+                            ],
+                            "description": "Why there is no account. `account_ambiguous` lists the candidates; it is lifted only by naming one in the project setting `account_binding_id`. Never resolved by a guess."
+                          },
+                          "candidates": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "binding_id": {
+                                  "type": "string"
+                                },
+                                "consumer_id": {
+                                  "type": "string"
+                                },
+                                "holder": {
+                                  "type": "string",
+                                  "enum": [
+                                    "org",
+                                    "consumer"
+                                  ]
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "project_holder",
+                                    "person"
+                                  ]
+                                },
+                                "proof": {
+                                  "type": "string",
+                                  "enum": [
+                                    "org_record",
+                                    "org_pf_holder_record",
+                                    "org_pj_holder_record",
+                                    "provisioning_run",
+                                    "customer_provisioning_run",
+                                    "verified_identity",
+                                    "holder_read"
+                                  ]
+                                },
+                                "designated": {
+                                  "type": "boolean",
+                                  "description": "This binding is the one the project setting `account_binding_id` names."
+                                }
+                              },
+                              "required": [
+                                "binding_id",
+                                "consumer_id",
+                                "holder",
+                                "kind",
+                                "proof",
+                                "designated"
+                              ]
+                            },
+                            "description": "ALWAYS present: every open, PROVEN binding of the project, whether or not an account stands, i.e. what `PATCH /v1/projects/{id}/settings` accepts as `account_binding_id` (anything else is refused 409 `account_designation_invalid`; an empty value or a reset clears the designation). Ids, holder, kind and proof only: never a document or an account number."
+                          },
+                          "receive_wallet_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Live only (absent in Test): the wallet of the project's own Live account, the one GET /v1/wallets/{id}/receive?currency=BRL answers the account's Pix key and bank details on and money sent to the account is credited to: its consumer's active `directed-pay` wallet (for a PJ the org-holder `csm_org_<project>`; a PF's own account is a consumer's). Null when the project has no own Live account with an active source, no such wallet, or more than one."
                           }
                         },
                         "required": [
@@ -8159,6 +8375,112 @@
                           "currencies"
                         ],
                         "description": "Where the rule applies: the project's other wallets (the simulator's residue, its legacy test funding among it), per currency, apart from the account's. Detail to consult, never available money of the account. Null where the rule does not apply or there is none. No entry is changed."
+                      },
+                      "project_total": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "currency": {
+                              "type": "string"
+                            },
+                            "balance_minor": {
+                              "type": "string",
+                              "pattern": "^-?\\d+$"
+                            },
+                            "available_minor": {
+                              "type": "string",
+                              "pattern": "^-?\\d+$"
+                            },
+                            "reserved_minor": {
+                              "type": "string",
+                              "pattern": "^-?\\d+$"
+                            }
+                          },
+                          "required": [
+                            "currency",
+                            "balance_minor",
+                            "available_minor",
+                            "reserved_minor"
+                          ]
+                        },
+                        "description": "Σ over EVERY non-closed wallet of the project, per currency: the project's total, never the account's balance."
+                      },
+                      "wallets": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "wallet_id": {
+                              "type": "string"
+                            },
+                            "display_name": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "wallets.metadata.kind: `directed-pay`, `account` (Adicionar fundos), or another."
+                            },
+                            "consumer_id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "origin": {
+                              "type": "string",
+                              "enum": [
+                                "account",
+                                "customer",
+                                "test_balance",
+                                "agent",
+                                "project"
+                              ],
+                              "description": "`account`: the project's account. `customer`: a holder's directed-pay wallet that is not the account. `test_balance`: the Adicionar fundos wallet (no bank account behind it). `agent`: an agent's wallet (x402, USDC). `project`: any other."
+                            },
+                            "balances": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "currency": {
+                                    "type": "string"
+                                  },
+                                  "balance_minor": {
+                                    "type": "string",
+                                    "pattern": "^-?\\d+$"
+                                  },
+                                  "available_minor": {
+                                    "type": "string",
+                                    "pattern": "^-?\\d+$"
+                                  },
+                                  "reserved_minor": {
+                                    "type": "string",
+                                    "pattern": "^-?\\d+$"
+                                  }
+                                },
+                                "required": [
+                                  "currency",
+                                  "balance_minor",
+                                  "available_minor",
+                                  "reserved_minor"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "wallet_id",
+                            "display_name",
+                            "kind",
+                            "consumer_id",
+                            "origin",
+                            "balances"
+                          ]
+                        },
+                        "description": "Every non-closed wallet of the project, each with its own id, kind, origin and balances, apart from the account's."
                       },
                       "as_of": {
                         "type": "string",
@@ -31998,7 +32320,7 @@
               }
             },
             "409": {
-              "description": "ONBOARDING COLLISION, and it is caller state and not a provider failure, which is why 409 and not 502. `provider_code` carries the provider's code (OBE064 proposal already open, CBE022 account already exists, OBE062 clientCode already linked) so the audit trail records the ground for the refusal. CBE022 is attributed only on this organization's own evidence: `onboarding_account_exists_in_project`, `onboarding_account_exists_elsewhere` (another project of the organization) or `onboarding_account_exists_unattributed` (no evidence; not concluded to be anyone's). E2 also answers here `onboarding_attempt_in_progress` (another request holds this clientCode's reservation; repeat later), `onboarding_client_code_conflict` for a clientCode this project used for another document, and `onboarding_unreserved`. On the OBE062 recovery, `consumer_onboarded_in_sibling_project`: the consumer is already onboarded in another project of the caller's organization, and the body carries `holding_project_id`. Per document (onboarding PF F1, B6), for another consumer's clientCode only: `onboarding_document_in_review` (another proposal for the document has an unknown outcome; `next_step.code: in_review_check_later`) and `onboarding_document_cooldown` (Celcoin saw one, created or refused with its own code, less than five minutes ago; `Retry-After` and `retry_after_seconds` say when). Both are unsent and retriable. A Live organization held by a go-live prepare (onboarding PF, 0468): `onboarding_document_not_holder` (`reason`: `not_pf` or `other_document`) when the application is not for the CPF of the organization's PF holder, bound by its first Live application; unsent, not retriable. Bare body.",
+              "description": "ONBOARDING COLLISION, and it is caller state and not a provider failure, which is why 409 and not 502. `provider_code` carries the provider's code (OBE064 proposal already open, CBE022 account already exists, OBE062 clientCode already linked) so the audit trail records the ground for the refusal. CBE022 is attributed only on this organization's own evidence: `onboarding_account_exists_in_project`, `onboarding_account_exists_elsewhere` (another project of the organization) or `onboarding_account_exists_unattributed` (no evidence; not concluded to be anyone's). E2 also answers here `onboarding_attempt_in_progress` (another request holds this clientCode's reservation; repeat later), `onboarding_client_code_conflict` for a clientCode this project used for another document, and `onboarding_unreserved`. On the OBE062 recovery, `consumer_onboarded_in_sibling_project`: the consumer is already onboarded in another project of the caller's organization, and the body carries `holding_project_id`. Per document (onboarding PF F1, B6), for another consumer's clientCode only: `onboarding_document_in_review` (another proposal for the document has an unknown outcome; `next_step.code: in_review_check_later`) and `onboarding_document_cooldown` (Celcoin saw one, created or refused with its own code, less than five minutes ago; `Retry-After` and `retry_after_seconds` say when). Both are unsent and retriable. A Live organization held by a go-live prepare (onboarding PF, 0468): `onboarding_document_not_holder` (`reason`: `not_pf` or `other_document`; for a company held by its go-live PJ prepare, `not_pj`, `not_declared_cnpj` or `other_document`) when the application is not for the CPF of the organization's PF holder, bound by its first Live application; unsent, not retriable. The same organization, for the self-service retry after a refusal (pf-retry, 0483): `onboarding_retry_exhausted` (the document already had its proposal and its one retry decided) and `onboarding_retry_not_allowed` (its only decided proposal was refused for a reason other than the photos or the document); unsent, not retriable. Bare body.",
               "content": {
                 "application/json": {
                   "schema": {
@@ -32016,6 +32338,8 @@
                           "onboarding_document_in_review",
                           "onboarding_document_cooldown",
                           "onboarding_document_not_holder",
+                          "onboarding_retry_exhausted",
+                          "onboarding_retry_not_allowed",
                           "onboarding_unreserved",
                           "consumer_onboarded_in_sibling_project"
                         ]
@@ -32057,7 +32381,9 @@
                         "type": "string",
                         "enum": [
                           "not_pf",
-                          "other_document"
+                          "other_document",
+                          "not_pj",
+                          "not_declared_cnpj"
                         ],
                         "description": "On `onboarding_document_not_holder` only."
                       },
@@ -33861,7 +34187,7 @@
               }
             },
             "409": {
-              "description": "Onboarding collision: caller state, not a provider failure. `provider_code` carries OBE064, CBE022 or OBE062; CBE022 is attributed only on this organization's evidence. E2 adds `onboarding_attempt_in_progress`, `onboarding_client_code_conflict` and `onboarding_unreserved`. On the OBE062 recovery, `consumer_onboarded_in_sibling_project`: the consumer is already onboarded in another project of the caller's organization, and the body carries `holding_project_id`. Per document (B6, another consumer's clientCode only): `onboarding_document_in_review` (`next_step.code: in_review_check_later`) and `onboarding_document_cooldown` (`Retry-After`). Both unsent and retriable. A Live organization held by a go-live prepare (onboarding PF, 0468): `onboarding_document_not_holder` (`reason`: `not_pf` or `other_document`) when the application is not for the CPF of the organization's PF holder, bound by its first Live application; unsent, not retriable. Raw body.",
+              "description": "Onboarding collision: caller state, not a provider failure. `provider_code` carries OBE064, CBE022 or OBE062; CBE022 is attributed only on this organization's evidence. E2 adds `onboarding_attempt_in_progress`, `onboarding_client_code_conflict` and `onboarding_unreserved`. On the OBE062 recovery, `consumer_onboarded_in_sibling_project`: the consumer is already onboarded in another project of the caller's organization, and the body carries `holding_project_id`. Per document (B6, another consumer's clientCode only): `onboarding_document_in_review` (`next_step.code: in_review_check_later`) and `onboarding_document_cooldown` (`Retry-After`). Both unsent and retriable. A Live organization held by a go-live prepare (onboarding PF, 0468): `onboarding_document_not_holder` (`reason`: `not_pf` or `other_document`; for a company held by its go-live PJ prepare, `not_pj`, `not_declared_cnpj` or `other_document`) when the application is not for the CPF of the organization's PF holder, bound by its first Live application; unsent, not retriable. The same organization, for the self-service retry after a refusal (pf-retry, 0483): `onboarding_retry_exhausted` (the document already had its proposal and its one retry decided) and `onboarding_retry_not_allowed` (its only decided proposal was refused for a reason other than the photos or the document); unsent, not retriable. Raw body.",
               "content": {
                 "application/json": {
                   "schema": {
@@ -33879,6 +34205,8 @@
                           "onboarding_document_in_review",
                           "onboarding_document_cooldown",
                           "onboarding_document_not_holder",
+                          "onboarding_retry_exhausted",
+                          "onboarding_retry_not_allowed",
                           "onboarding_unreserved",
                           "consumer_onboarded_in_sibling_project"
                         ]
@@ -33920,7 +34248,9 @@
                         "type": "string",
                         "enum": [
                           "not_pf",
-                          "other_document"
+                          "other_document",
+                          "not_pj",
+                          "not_declared_cnpj"
                         ],
                         "description": "On `onboarding_document_not_holder` only."
                       },
@@ -38260,7 +38590,7 @@
       "/v1/wallets/{id}/receive": {
         "get": {
           "summary": "How to put money into a wallet, per rail",
-          "description": "Where to send funds for one currency of one wallet. The answer is rail-shaped, and only one rail has an address.\n\nUSDC RETURNS A REAL ON-CHAIN ADDRESS and is the only currency that does. The address is resolved live from the custody provider for the consumer this wallet belongs to, so it is the same address the onramp delivers to and the same one the custody comparison is measured against. `network` follows the CREDENTIAL's environment, not a parameter: a live key gets `base`, a test key gets `base-sepolia`. Sending Base USDC to the address a test key returned is a transfer to a testnet address and the money does not exist on mainnet.\n\nA MANAGED WALLET ANSWERS ONLY ITS OWN BOUND ADDRESS. IN LIVE, A USDC WALLET WITH NO BINDING HAS NO ADDRESS: the answer is 409 `usdc_address_not_ready` with `error.details.preparation` `not_served` (the managed wallet does not serve it) or `queued`, and no address is derived or created for it.\n\nIN A TEST PROJECT, BRL ON A CONSUMER WALLET WHOSE ACCOUNT IS BOUND TO THE CONSUMER RETURNS THAT ACCOUNT'S PIX KEY as `address` (`rail: \"pix\"`, `network` and `asset_contract` null), and `note` names the same key: the account bound by the project's open account binding while its `collect` capability is active. It is read from the database; nothing is asked of the provider and no key is registered here. A live key, or a Test project with no bound account or no registered key, gets the BRL guidance below.\n\nEVERY OTHER CURRENCY RETURNS GUIDANCE, NOT AN ADDRESS. `address`, `network` and `asset_contract` are all null and `note` is a sentence for a human, because the deposit path on those rails is a funding source rather than a destination you can hand out. BRL reads `pix`, USD reads `wire`, and anything else reads `unknown` — including a currency this deployment does not support at all, which is answered 200 with `unknown` rather than refused. `rail: \"unknown\"` is the signal that there is nothing to act on.\n\nTHE FIAT PATH TOUCHES NO EXTERNAL SERVICE, so it cannot produce the 409 or the 502 below. Those two are reachable only on USDC.\n\n`currency` is upper-cased before it is matched, so `usdc` and `USDC` are the same request. Omitting it means USDC.\n\nScope: `wallets:read`. Wallets outside the credential's org and project are 404, never 403.",
+          "description": "Where to send funds for one currency of one wallet. The answer is rail-shaped, and only one rail has an address.\n\nUSDC RETURNS A REAL ON-CHAIN ADDRESS and is the only currency that does. The address is resolved live from the custody provider for the consumer this wallet belongs to, so it is the same address the onramp delivers to and the same one the custody comparison is measured against. `network` follows the CREDENTIAL's environment, not a parameter: a live key gets `base`, a test key gets `base-sepolia`. Sending Base USDC to the address a test key returned is a transfer to a testnet address and the money does not exist on mainnet.\n\nA MANAGED WALLET ANSWERS ONLY ITS OWN BOUND ADDRESS. IN LIVE, A USDC WALLET WITH NO BINDING HAS NO ADDRESS: the answer is 409 `usdc_address_not_ready` with `error.details.preparation` `not_served` (the managed wallet does not serve it) or `queued`, and no address is derived or created for it.\n\nIN A TEST PROJECT, BRL ON A CONSUMER WALLET WHOSE ACCOUNT IS BOUND TO THE CONSUMER RETURNS THAT ACCOUNT'S PIX KEY as `address` (`rail: \"pix\"`, `network` and `asset_contract` null), and `note` names the same key: the account bound by the project's open account binding while its `collect` capability is active. It is read from the database; nothing is asked of the provider and no key is registered here.\n\nIN A LIVE PROJECT, BRL ON THE PROJECT'S OWN ACCOUNT WALLET RETURNS THAT ACCOUNT'S PIX KEY the same way: the active `directed-pay` wallet of the account's holder (for a PJ the org-holder `csm_org_<project>`, for a declared PF its bound holder) while the project's own Live account has an active funding source with a recorded key, the key the org set up for its own account. A Pix sent to it is credited to that wallet. That answer also carries `bank_account`, the account's details for a TED (bank, branch, account, the holder's name and document TYPE, never the number); with no key recorded yet it is the guidance plus `bank_account` and `pix_key_creatable: true`. Never another project's or org's account. A consumer's wallet, a project with no own account, a held source or no recorded key, and a Test project with no bound account or no registered key, get the BRL guidance below.\n\nEVERY OTHER CURRENCY RETURNS GUIDANCE, NOT AN ADDRESS. `address`, `network` and `asset_contract` are all null and `note` is a sentence for a human, because the deposit path on those rails is a funding source rather than a destination you can hand out. BRL reads `pix`, USD reads `wire`, and anything else reads `unknown` — including a currency this deployment does not support at all, which is answered 200 with `unknown` rather than refused. `rail: \"unknown\"` is the signal that there is nothing to act on.\n\nTHE FIAT PATH TOUCHES NO EXTERNAL SERVICE, so it cannot produce the 409 or the 502 below. Those two are reachable only on USDC.\n\n`currency` is upper-cased before it is matched, so `usdc` and `USDC` are the same request. Omitting it means USDC.\n\nScope: `wallets:read`. Wallets outside the credential's org and project are 404, never 403.",
           "parameters": [
             {
               "schema": {
@@ -38320,7 +38650,7 @@
                           "string",
                           "null"
                         ],
-                        "description": "The Base address to send USDC to, or, on BRL in a Test project, the Pix key of the account bound to the consumer. Null on every other fiat answer."
+                        "description": "The Base address to send USDC to, or, on BRL, the Pix key of the account a Pix-in to this wallet lands on (Test: the consumer's bound account; Live: the project's own account, on its org-holder wallet). Null on every other fiat answer."
                       },
                       "asset_contract": {
                         "type": [
@@ -38332,6 +38662,77 @@
                       "note": {
                         "type": "string",
                         "description": "One sentence a dashboard can render as-is. Prose, not a code to branch on."
+                      },
+                      "bank_account": {
+                        "type": "object",
+                        "properties": {
+                          "bank": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "description": "The bank code a TED names, the Banco Central STR list's `Número_Código` (Celcoin: 509)."
+                              },
+                              "ispb": {
+                                "type": "string",
+                                "description": "The institution's ISPB (Celcoin: 13935893)."
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "The institution's name as documents print it."
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "ispb",
+                              "name"
+                            ]
+                          },
+                          "branch": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Agência, as the account's binding records it; null when it records none."
+                          },
+                          "account": {
+                            "type": "string",
+                            "description": "The account number as the institution writes it, check digit included."
+                          },
+                          "holder_name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The company's razão social for the account's CNPJ; null when none is declared."
+                          },
+                          "holder_document_type": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "CNPJ",
+                              "CPF"
+                            ],
+                            "description": "The holder's document TYPE. The number is never served."
+                          }
+                        },
+                        "required": [
+                          "bank",
+                          "branch",
+                          "account",
+                          "holder_name",
+                          "holder_document_type"
+                        ],
+                        "description": "Live, BRL, on the project's own account wallet only: where a TED to that account goes. Absent everywhere else."
+                      },
+                      "pix_key_creatable": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ],
+                        "description": "Live, BRL, on the project's own account wallet with no key recorded yet: the account can have a random key set up by the org's Owner or Admin, a step that verifies its own caller. Says nothing of this caller's authority."
                       }
                     },
                     "required": [
@@ -47313,6 +47714,12 @@
                       "maxLength": 128,
                       "description": "Mandatory when `ted` is present. Present the same one again on every retry."
                     },
+                    "obligation_reference": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "description": "Optional. The obligation this payment settles: an invoice, or one installment of it, in the integration's own words (1-128 characters, no control characters). The integration is the agent of the signed mandate; a reference is unique per organization + project + agent + reference, so rotating the API key or renewing the mandate keeps it, and another agent of the project is another scope. Sending the same reference again answers the ORIGINAL payment (its recorded body, `idempotent_replay: true`), even under a mandate that changed since; nothing is held or sent. The same reference with a different `amount_minor` or `payee` is `obligation_reference_conflict` (409). The same obligation always keeps the same reference: a failed original frees it for a new attempt only with recorded proof that nothing moved; otherwise the answer is `psp_attempt_uncertain` (409) under the original's `attempt_id`, to reconcile, never to resend under another reference. Without it, nothing changes."
+                    },
                     "ted": {
                       "$ref": "#/components/schemas/TedDestination"
                     },
@@ -47492,7 +47899,7 @@
               }
             },
             "409": {
-              "description": "Local state refuses. `psp_attempt_in_flight`: the same attempt is already in flight; retry the SAME `attempt_id` once it has answered, never a new one. `psp_attempt_uncertain`: an earlier attempt ended with an unknown outcome and this intent is PINNED to it, so present the same `attempt_id` again, never a new one. `psp_attempt_conflict`: the earlier attempt was already compensated. `attempt_id_conflict`: this `attempt_id` was already used for a different payment (`mismatched_fields` names what differs); nothing was held or sent. `attempt_id_unavailable`: another project of this organization holds this `attempt_id`; use a new one. `funding_source_executor_required` (Test only, ent#1983): the mandate's `pix-consent` source was signed without an executor; nothing was sent and the mandate is unchanged; `details.next` says to open a new consent naming `executor` (`codespar_simulator` or `provider_sandbox`). `pix_self_transfer`: the payee is the paying account's own registered Pix key; a Pix from an account to itself moves no money, so nothing was held or sent, and a retry is the same transfer.",
+              "description": "Local state refuses. `psp_attempt_in_flight`: the same attempt is already in flight; retry the SAME `attempt_id` once it has answered, never a new one. `psp_attempt_uncertain`: an earlier attempt ended with an unknown outcome and this intent is PINNED to it, so present the same `attempt_id` again, never a new one. `psp_attempt_conflict`: the earlier attempt was already compensated. `attempt_id_conflict`: this `attempt_id` was already used for a different payment (`mismatched_fields` names what differs); nothing was held or sent. `attempt_id_unavailable`: another project of this organization holds this `attempt_id`; use a new one. `obligation_reference_conflict`: this `obligation_reference` already names a payment with a different amount or payee (`mismatched_fields`, and `attempt_id` of the original); nothing was held or sent. `funding_source_executor_required` (Test only, ent#1983): the mandate's `pix-consent` source was signed without an executor; nothing was sent and the mandate is unchanged; `details.next` says to open a new consent naming `executor` (`codespar_simulator` or `provider_sandbox`). `pix_self_transfer`: the payee is the paying account's own registered Pix key; a Pix from an account to itself moves no money, so nothing was held or sent, and a retry is the same transfer.",
               "content": {
                 "application/json": {
                   "schema": {
@@ -47510,7 +47917,8 @@
                               "psp_attempt_uncertain",
                               "psp_attempt_conflict",
                               "attempt_id_conflict",
-                              "attempt_id_unavailable"
+                              "attempt_id_unavailable",
+                              "obligation_reference_conflict"
                             ]
                           },
                           "message": {
@@ -47640,7 +48048,7 @@
               }
             },
             "502": {
-              "description": "The provider refused or did not answer. `psp_dispatch_failed`: a known refusal, nothing left; on a Pix, `details.provider_code` carries the provider's own error code when its answer had one (code-shaped only, never its text). `psp_dispatch_uncertain`: it is NOT known whether anything left, so the hold stands and the attempt stays pinned.",
+              "description": "The provider refused or did not answer. `psp_dispatch_failed`: a known refusal, nothing left; on a Pix, `details.provider_code` carries the provider's own error code when its answer had one (code-shaped only, never its text), `details.provider_http_status` the HTTP status of the answer that failed, and `details.provider_stage` where the cash-out stopped (`dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`), each only when known. `psp_dispatch_uncertain`: it is NOT known whether anything left, so the hold stands and the attempt stays pinned.",
               "content": {
                 "application/json": {
                   "schema": {
@@ -62092,7 +62500,7 @@
               }
             },
             "502": {
-              "description": "A step at Celcoin failed; the charge keeps its claim.",
+              "description": "A step at Celcoin failed; the charge keeps its claim. `details` says which and how: `step` (`decode`, `dict` or `payment`), `status` (the step's HTTP status, 0 when none came back), `error` (the executor's code or null) and `provider_code` (Celcoin's own code, code-shaped only, or null). A transient decode failure is tried once more before this answer.",
               "content": {
                 "application/json": {
                   "schema": {
@@ -65535,7 +65943,7 @@
               }
             },
             "502": {
-              "description": "A step at Celcoin failed; the adhesion keeps its claim.",
+              "description": "A step at Celcoin failed; the adhesion keeps its claim. `details` carries `step`, `status`, `error` and `provider_code`, as on the charge's Test payment.",
               "content": {
                 "application/json": {
                   "schema": {
@@ -73287,6 +73695,41 @@
                           "account"
                         ],
                         "description": "On this point read only: who was paid, as the receipt document prints it under \"Para\". Read-side, outside the sealed fields. Fields the payment did not record are null, never backfilled."
+                      },
+                      "settlement": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "confirmed"
+                            ]
+                          },
+                          "event_id": {
+                            "type": "string",
+                            "description": "The `commerce.pix_out.succeeded` event this confirmation is, as delivered in `X-CodeSpar-Event-Id`."
+                          },
+                          "event_type": {
+                            "type": "string",
+                            "enum": [
+                              "commerce.pix_out.succeeded"
+                            ]
+                          },
+                          "confirmed_at": {
+                            "type": "string",
+                            "description": "When the confirmation was received (ISO 8601)."
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "event_id",
+                          "event_type",
+                          "confirmed_at"
+                        ],
+                        "description": "On this point read only: the provider's settlement confirmation for this receipt's payment, the first `commerce.pix_out.succeeded` received for its attempt. Read-side, outside the sealed fields: the receipt keeps what was sealed when the payment was sent (`payment.money_moved` included) and is not re-sealed. Null while no confirmation has arrived, and for a payment that failed or is still unconfirmed."
                       }
                     },
                     "required": [
@@ -73308,7 +73751,8 @@
                       "executor_label",
                       "environment",
                       "real_money",
-                      "payee"
+                      "payee",
+                      "settlement"
                     ]
                   }
                 }
@@ -78493,6 +78937,29 @@
                             "created_at": {
                               "type": "string",
                               "format": "date-time"
+                            },
+                            "periodic_cap": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "window": {
+                                  "type": "string",
+                                  "enum": [
+                                    "day",
+                                    "month"
+                                  ]
+                                },
+                                "cap_minor": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "window",
+                                "cap_minor"
+                              ],
+                              "description": "The renewing cap (0263): at most `cap_minor` per São Paulo calendar `window`. Null when the consent declared none, which means no period limit, not a zero one. On the list too since an agent holds several mandates, one per purpose (28/11/2026)."
                             }
                           },
                           "required": [
@@ -78509,7 +78976,8 @@
                             "currency",
                             "status",
                             "expires_at",
-                            "created_at"
+                            "created_at",
+                            "periodic_cap"
                           ]
                         }
                       }
@@ -78670,18 +79138,6 @@
                         "type": "string",
                         "format": "date-time"
                       },
-                      "org_paused": {
-                        "type": "boolean",
-                        "description": "True while the organization has paused ALL agent spend (the kill switch, ent#1648). `status` is still this allowance's own stored state: a pause changes no mandate. While this is true every spend under this allowance is refused `org_paused`, so a caller that checks before executing should treat it as \"do not execute\" whatever `status` says."
-                      },
-                      "org_paused_at": {
-                        "type": [
-                          "string",
-                          "null"
-                        ],
-                        "format": "date-time",
-                        "description": "When the organization paused. Null when `org_paused` is false."
-                      },
                       "periodic_cap": {
                         "type": [
                           "object",
@@ -78703,7 +79159,19 @@
                           "window",
                           "cap_minor"
                         ],
-                        "description": "The renewing cap (0263): at most `cap_minor` per São Paulo calendar `window`. Null when the consent declared none, which means no period limit, not a zero one."
+                        "description": "The renewing cap (0263): at most `cap_minor` per São Paulo calendar `window`. Null when the consent declared none, which means no period limit, not a zero one. On the list too since an agent holds several mandates, one per purpose (28/11/2026)."
+                      },
+                      "org_paused": {
+                        "type": "boolean",
+                        "description": "True while the organization has paused ALL agent spend (the kill switch, ent#1648). `status` is still this allowance's own stored state: a pause changes no mandate. While this is true every spend under this allowance is refused `org_paused`, so a caller that checks before executing should treat it as \"do not execute\" whatever `status` says."
+                      },
+                      "org_paused_at": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time",
+                        "description": "When the organization paused. Null when `org_paused` is false."
                       },
                       "withdrawal_allowlist": {
                         "type": [
@@ -78817,9 +79285,9 @@
                       "status",
                       "expires_at",
                       "created_at",
+                      "periodic_cap",
                       "org_paused",
                       "org_paused_at",
-                      "periodic_cap",
                       "withdrawal_allowlist",
                       "dda_allowlist",
                       "slots",
@@ -79674,6 +80142,492 @@
                             "enum": [
                               "invalid_transition",
                               "transition_conflict"
+                            ]
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "details": {
+                            "type": "object",
+                            "additionalProperties": {}
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "request_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Echoes the `X-Request-Id` header when the request carried one."
+                      }
+                    },
+                    "required": [
+                      "error",
+                      "request_id"
+                    ]
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "`user_token_verification_unconfigured`: a deployment fault on the dashboard path, not a caller fault; retrying the same request will not help. Bare body.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "error": {
+                        "type": "string",
+                        "enum": [
+                          "user_token_verification_unconfigured"
+                        ]
+                      },
+                      "remediation": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "error",
+                      "remediation"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "x-codespar-scope": "mandates:write",
+          "security": [
+            {
+              "bearerAuth": [
+                "mandates:write"
+              ]
+            }
+          ]
+        }
+      },
+      "/v1/mandates/{id}/edit": {
+        "post": {
+          "summary": "Edit an allowance in place",
+          "description": "Changes an `active` or `paused` allowance's terms on the same id (28/11/2026). Each term the body names is compared with the signed one.\n\nA TIGHTENING (a lower per-payment, total or period cap, a period cap added, fewer payees, an earlier expiry) applies at once: the row is verified against its own signature, its narrowed terms are replaced, it is re-sealed with the same consumer secret version and nonce, and an `amend` evidence row records the terms before and after, the new seal and who acted. The next spend reads the new terms; an envelope signed before the edit no longer matches the stored signature and is refused.\n\nA WIDENING (a higher value, a payee the allowance did not cover, a later expiry, the period cap removed) needs the holder: it answers 409 `mandate_edit_consent_required` until the request carries `confirm_widening: true` from a verified person. For the Shop's Live allowance that signs a replacement through the Shop's consent step and revokes this one (201, `applied: \"replaced\"`); any other allowance answers `mandate_widen_requires_new_consent`. Nothing goes above the Live project's approved limit row (`mandate_above_profile_limit`); a CodeSpar Space project under the production default has no CodeSpar ceiling.\n\n`name` is the display name, not a signed term. Who may call it: as for pause.",
+          "parameters": [
+            {
+              "schema": {
+                "type": "string"
+              },
+              "required": true,
+              "name": "id",
+              "in": "path"
+            },
+            {
+              "schema": {
+                "type": "string",
+                "description": "Service auth (the dashboard) only: the acting person's Clerk session token. Required there, and its subject must be an admin or owner of the organization. A project API key or an OAuth token does not send it."
+              },
+              "required": false,
+              "description": "Service auth (the dashboard) only: the acting person's Clerk session token. Required there, and its subject must be an admin or owner of the organization. A project API key or an OAuth token does not send it.",
+              "name": "x-codespar-user-token",
+              "in": "header"
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "per_tx_cap_minor": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "cap_minor": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "periodic_cap": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "window": {
+                          "type": "string",
+                          "enum": [
+                            "day",
+                            "month"
+                          ]
+                        },
+                        "cap_minor": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "window",
+                        "cap_minor"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "payees": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "minItems": 1,
+                      "maxItems": 100
+                    },
+                    "expires_at": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "confirm_widening": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "reason": {
+                      "type": "string",
+                      "maxLength": 280
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "OK",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "mandate": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "paused",
+                              "revoked",
+                              "expired"
+                            ]
+                          },
+                          "display_name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "per_tx_cap_minor": {
+                            "type": "string"
+                          },
+                          "cap_minor": {
+                            "type": "string"
+                          },
+                          "periodic_cap": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "window": {
+                                "type": "string",
+                                "enum": [
+                                  "day",
+                                  "month"
+                                ]
+                              },
+                              "cap_minor": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "window",
+                              "cap_minor"
+                            ]
+                          },
+                          "merchant_allowlist": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "expires_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "display_name",
+                          "per_tx_cap_minor",
+                          "cap_minor",
+                          "periodic_cap",
+                          "merchant_allowlist",
+                          "expires_at"
+                        ]
+                      },
+                      "changed": {
+                        "type": "boolean"
+                      },
+                      "applied": {
+                        "type": "string",
+                        "enum": [
+                          "in_place",
+                          "none"
+                        ]
+                      },
+                      "narrows": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "per_tx_cap_minor",
+                            "cap_minor",
+                            "periodic_cap",
+                            "payees",
+                            "expires_at"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "mandate",
+                      "changed",
+                      "applied",
+                      "narrows"
+                    ]
+                  }
+                }
+              }
+            },
+            "201": {
+              "description": "OK",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "mandate": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status"
+                        ]
+                      },
+                      "changed": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "applied": {
+                        "type": "string",
+                        "enum": [
+                          "replaced"
+                        ]
+                      },
+                      "replaced": {
+                        "type": "string"
+                      },
+                      "widens": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "narrows": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "mandate",
+                      "changed",
+                      "applied",
+                      "replaced",
+                      "widens",
+                      "narrows"
+                    ]
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "A body was sent and did not match the schema. `details.issues` carries the Zod issues.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "error": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "invalid_body"
+                            ]
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "details": {
+                            "type": "object",
+                            "additionalProperties": {}
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "request_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Echoes the `X-Request-Id` header when the request carried one."
+                      }
+                    },
+                    "required": [
+                      "error",
+                      "request_id"
+                    ]
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Service auth (the dashboard) did not establish an admin. `user_token_required`: no `x-codespar-user-token` was forwarded, and a service key alone never moves a mandate. `user_token_invalid`: the token did not verify; mint a fresh one. `user_token_identity_mismatch`: `x-codespar-user` names somebody else. `insufficient_role`: that person is not an admin or owner of the organization. A project API key without `mandates:write` gets the scope refusal instead. Nothing was written. Bare `{ error, remediation }` body.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "error": {
+                        "type": "string",
+                        "enum": [
+                          "user_token_required",
+                          "user_token_invalid",
+                          "user_token_identity_mismatch",
+                          "insufficient_role"
+                        ]
+                      },
+                      "remediation": {
+                        "type": "string"
+                      },
+                      "required": {
+                        "type": "string",
+                        "enum": [
+                          "admin"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "error"
+                    ]
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "No such allowance for this credential's organization. An allowance belonging to another organization answers exactly the same way: the org predicate sits in the SELECT, so the handler cannot tell absent from someone else's, and must not.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "error": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "mandate_not_found"
+                            ]
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "details": {
+                            "type": "object",
+                            "additionalProperties": {}
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "request_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Echoes the `X-Request-Id` header when the request carried one."
+                      }
+                    },
+                    "required": [
+                      "error",
+                      "request_id"
+                    ]
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "`mandate_edit_consent_required`: the edit widens the allowance; `details.widens` names the terms. `mandate_above_profile_limit`: a widened value is above the project's approved limit row; `details` names the field and the ceiling. `mandate_widen_requires_new_consent`: only a new consent widens this allowance. `mandate_not_editable`: revoked or expired. `mandate_edit_unsupported`: a multi-slot allowance. `mandate_integrity_failed`: the stored row does not verify and is not re-sealed. `mandate_edit_conflict`: it changed meanwhile. Nothing was changed.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "error": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "mandate_edit_consent_required",
+                              "mandate_above_profile_limit",
+                              "mandate_widen_requires_new_consent",
+                              "mandate_not_editable",
+                              "mandate_edit_unsupported",
+                              "mandate_integrity_failed",
+                              "mandate_edit_conflict"
                             ]
                           },
                           "message": {
@@ -81053,6 +82007,29 @@
                             "created_at": {
                               "type": "string",
                               "format": "date-time"
+                            },
+                            "periodic_cap": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "window": {
+                                  "type": "string",
+                                  "enum": [
+                                    "day",
+                                    "month"
+                                  ]
+                                },
+                                "cap_minor": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "window",
+                                "cap_minor"
+                              ],
+                              "description": "The renewing cap (0263): at most `cap_minor` per São Paulo calendar `window`. Null when the consent declared none, which means no period limit, not a zero one. On the list too since an agent holds several mandates, one per purpose (28/11/2026)."
                             }
                           },
                           "required": [
@@ -81069,7 +82046,8 @@
                             "currency",
                             "status",
                             "expires_at",
-                            "created_at"
+                            "created_at",
+                            "periodic_cap"
                           ]
                         }
                       }
@@ -96059,6 +97037,26 @@
                               },
                               "at": {
                                 "type": "string"
+                              },
+                              "provider_code": {
+                                "type": "string",
+                                "description": "The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text."
+                              },
+                              "provider_stage": {
+                                "type": "string",
+                                "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                              },
+                              "provider_http_status": {
+                                "type": "integer",
+                                "description": "The HTTP status of the provider answer that refused."
+                              },
+                              "end_to_end_id": {
+                                "type": "string",
+                                "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                              },
+                              "client_code": {
+                                "type": "string",
+                                "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                               }
                             },
                             "required": [
@@ -98201,6 +99199,26 @@
                               },
                               "at": {
                                 "type": "string"
+                              },
+                              "provider_code": {
+                                "type": "string",
+                                "description": "The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text."
+                              },
+                              "provider_stage": {
+                                "type": "string",
+                                "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                              },
+                              "provider_http_status": {
+                                "type": "integer",
+                                "description": "The HTTP status of the provider answer that refused."
+                              },
+                              "end_to_end_id": {
+                                "type": "string",
+                                "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                              },
+                              "client_code": {
+                                "type": "string",
+                                "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                               }
                             },
                             "required": [
@@ -100629,6 +101647,26 @@
                                     },
                                     "at": {
                                       "type": "string"
+                                    },
+                                    "provider_code": {
+                                      "type": "string",
+                                      "description": "The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text."
+                                    },
+                                    "provider_stage": {
+                                      "type": "string",
+                                      "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                                    },
+                                    "provider_http_status": {
+                                      "type": "integer",
+                                      "description": "The HTTP status of the provider answer that refused."
+                                    },
+                                    "end_to_end_id": {
+                                      "type": "string",
+                                      "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                                    },
+                                    "client_code": {
+                                      "type": "string",
+                                      "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                                     }
                                   },
                                   "required": [
@@ -102886,6 +103924,26 @@
                               },
                               "at": {
                                 "type": "string"
+                              },
+                              "provider_code": {
+                                "type": "string",
+                                "description": "The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text."
+                              },
+                              "provider_stage": {
+                                "type": "string",
+                                "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                              },
+                              "provider_http_status": {
+                                "type": "integer",
+                                "description": "The HTTP status of the provider answer that refused."
+                              },
+                              "end_to_end_id": {
+                                "type": "string",
+                                "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                              },
+                              "client_code": {
+                                "type": "string",
+                                "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                               }
                             },
                             "required": [
@@ -105028,6 +106086,26 @@
                               },
                               "at": {
                                 "type": "string"
+                              },
+                              "provider_code": {
+                                "type": "string",
+                                "description": "The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text."
+                              },
+                              "provider_stage": {
+                                "type": "string",
+                                "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                              },
+                              "provider_http_status": {
+                                "type": "integer",
+                                "description": "The HTTP status of the provider answer that refused."
+                              },
+                              "end_to_end_id": {
+                                "type": "string",
+                                "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                              },
+                              "client_code": {
+                                "type": "string",
+                                "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                               }
                             },
                             "required": [
@@ -107576,6 +108654,26 @@
                               },
                               "at": {
                                 "type": "string"
+                              },
+                              "provider_code": {
+                                "type": "string",
+                                "description": "The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text."
+                              },
+                              "provider_stage": {
+                                "type": "string",
+                                "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                              },
+                              "provider_http_status": {
+                                "type": "integer",
+                                "description": "The HTTP status of the provider answer that refused."
+                              },
+                              "end_to_end_id": {
+                                "type": "string",
+                                "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                              },
+                              "client_code": {
+                                "type": "string",
+                                "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                               }
                             },
                             "required": [
@@ -109892,6 +110990,26 @@
                               },
                               "at": {
                                 "type": "string"
+                              },
+                              "provider_code": {
+                                "type": "string",
+                                "description": "The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text."
+                              },
+                              "provider_stage": {
+                                "type": "string",
+                                "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                              },
+                              "provider_http_status": {
+                                "type": "integer",
+                                "description": "The HTTP status of the provider answer that refused."
+                              },
+                              "end_to_end_id": {
+                                "type": "string",
+                                "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                              },
+                              "client_code": {
+                                "type": "string",
+                                "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                               }
                             },
                             "required": [
@@ -112362,6 +113480,26 @@
                               },
                               "at": {
                                 "type": "string"
+                              },
+                              "provider_code": {
+                                "type": "string",
+                                "description": "The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text."
+                              },
+                              "provider_stage": {
+                                "type": "string",
+                                "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                              },
+                              "provider_http_status": {
+                                "type": "integer",
+                                "description": "The HTTP status of the provider answer that refused."
+                              },
+                              "end_to_end_id": {
+                                "type": "string",
+                                "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                              },
+                              "client_code": {
+                                "type": "string",
+                                "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                               }
                             },
                             "required": [
@@ -113274,7 +114412,7 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 140,
-                            "description": "A Pix key: CPF, CNPJ, e-mail, +55 phone or random (EVP)."
+                            "description": "A Pix key: CPF, CNPJ, e-mail, phone (typed with or without +55) or random (EVP)."
                           },
                           "boleto_line": {
                             "type": "string",
@@ -113287,6 +114425,65 @@
                             "minLength": 20,
                             "maxLength": 1024,
                             "description": "A Pix copia-e-cola (BR Code, `000201…`)."
+                          },
+                          "pix_bank_account": {
+                            "type": "object",
+                            "properties": {
+                              "ispb": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 8,
+                                "description": "The payee institution's ISPB, 8 digits. Send this or `bank_code`."
+                              },
+                              "bank_code": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 3,
+                                "description": "The payee bank's three-digit code (COMPE), e.g. `001`. Send this or `ispb`."
+                              },
+                              "branch": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 10,
+                                "description": "The branch (agência), up to 4 digits, without its check digit."
+                              },
+                              "account": {
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 24,
+                                "description": "The account number WITH its check digit (punctuation is ignored; it may end in X)."
+                              },
+                              "account_type": {
+                                "type": "string",
+                                "enum": [
+                                  "checking",
+                                  "savings",
+                                  "payment"
+                                ],
+                                "description": "`checking` (corrente), `savings` (poupança) or `payment` (conta de pagamento)."
+                              },
+                              "document": {
+                                "type": "string",
+                                "minLength": 11,
+                                "maxLength": 18,
+                                "description": "The payee's CPF or CNPJ; its check digits must hold. Shown masked, never whole."
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 120,
+                                "description": "The payee's name, as the person states it."
+                              }
+                            },
+                            "required": [
+                              "branch",
+                              "account",
+                              "account_type",
+                              "document",
+                              "name"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A Pix by bank details (no key, no DICT consult). The amount is the one stated: send `amount_minor`. Paid only by a person's own Pay."
                           },
                           "amount_minor": {
                             "type": "integer",
@@ -113572,26 +114769,27 @@
                                           "boleto",
                                           "pix_key",
                                           "br_code_static",
-                                          "br_code_dynamic"
+                                          "br_code_dynamic",
+                                          "pix_bank_account"
                                         ]
                                       },
                                       "display": {
                                         "type": "string",
-                                        "description": "The boleto line or the Pix key, masked."
+                                        "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                       },
                                       "beneficiary_name": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                       },
                                       "beneficiary_document_masked": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail, masked."
+                                        "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                       },
                                       "due_date": {
                                         "type": [
@@ -113742,26 +114940,27 @@
                                     "boleto",
                                     "pix_key",
                                     "br_code_static",
-                                    "br_code_dynamic"
+                                    "br_code_dynamic",
+                                    "pix_bank_account"
                                   ]
                                 },
                                 "display": {
                                   "type": "string",
-                                  "description": "The boleto line or the Pix key, masked."
+                                  "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                 },
                                 "beneficiary_name": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                 },
                                 "beneficiary_document_masked": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail, masked."
+                                  "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                 },
                                 "due_date": {
                                   "type": [
@@ -113842,7 +115041,8 @@
                                       "rail_switched",
                                       "ways_amount_mismatch",
                                       "ways_unavailable",
-                                      "pix_destination_unverified"
+                                      "pix_destination_unverified",
+                                      "pix_payee_declared"
                                     ]
                                   },
                                   "status": {
@@ -113911,6 +115111,26 @@
                                     },
                                     "message": {
                                       "type": "string"
+                                    },
+                                    "provider_code": {
+                                      "type": "string",
+                                      "description": "The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text."
+                                    },
+                                    "provider_stage": {
+                                      "type": "string",
+                                      "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                                    },
+                                    "provider_http_status": {
+                                      "type": "integer",
+                                      "description": "The HTTP status of the provider answer that refused."
+                                    },
+                                    "end_to_end_id": {
+                                      "type": "string",
+                                      "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                                    },
+                                    "client_code": {
+                                      "type": "string",
+                                      "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                                     }
                                   },
                                   "required": [
@@ -114264,26 +115484,27 @@
                                           "boleto",
                                           "pix_key",
                                           "br_code_static",
-                                          "br_code_dynamic"
+                                          "br_code_dynamic",
+                                          "pix_bank_account"
                                         ]
                                       },
                                       "display": {
                                         "type": "string",
-                                        "description": "The boleto line or the Pix key, masked."
+                                        "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                       },
                                       "beneficiary_name": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                       },
                                       "beneficiary_document_masked": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail, masked."
+                                        "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                       },
                                       "due_date": {
                                         "type": [
@@ -114434,26 +115655,27 @@
                                     "boleto",
                                     "pix_key",
                                     "br_code_static",
-                                    "br_code_dynamic"
+                                    "br_code_dynamic",
+                                    "pix_bank_account"
                                   ]
                                 },
                                 "display": {
                                   "type": "string",
-                                  "description": "The boleto line or the Pix key, masked."
+                                  "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                 },
                                 "beneficiary_name": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                 },
                                 "beneficiary_document_masked": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail, masked."
+                                  "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                 },
                                 "due_date": {
                                   "type": [
@@ -114534,7 +115756,8 @@
                                       "rail_switched",
                                       "ways_amount_mismatch",
                                       "ways_unavailable",
-                                      "pix_destination_unverified"
+                                      "pix_destination_unverified",
+                                      "pix_payee_declared"
                                     ]
                                   },
                                   "status": {
@@ -114603,6 +115826,26 @@
                                     },
                                     "message": {
                                       "type": "string"
+                                    },
+                                    "provider_code": {
+                                      "type": "string",
+                                      "description": "The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text."
+                                    },
+                                    "provider_stage": {
+                                      "type": "string",
+                                      "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                                    },
+                                    "provider_http_status": {
+                                      "type": "integer",
+                                      "description": "The HTTP status of the provider answer that refused."
+                                    },
+                                    "end_to_end_id": {
+                                      "type": "string",
+                                      "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                                    },
+                                    "client_code": {
+                                      "type": "string",
+                                      "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                                     }
                                   },
                                   "required": [
@@ -115122,26 +116365,27 @@
                                           "boleto",
                                           "pix_key",
                                           "br_code_static",
-                                          "br_code_dynamic"
+                                          "br_code_dynamic",
+                                          "pix_bank_account"
                                         ]
                                       },
                                       "display": {
                                         "type": "string",
-                                        "description": "The boleto line or the Pix key, masked."
+                                        "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                       },
                                       "beneficiary_name": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                       },
                                       "beneficiary_document_masked": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail, masked."
+                                        "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                       },
                                       "due_date": {
                                         "type": [
@@ -115292,26 +116536,27 @@
                                     "boleto",
                                     "pix_key",
                                     "br_code_static",
-                                    "br_code_dynamic"
+                                    "br_code_dynamic",
+                                    "pix_bank_account"
                                   ]
                                 },
                                 "display": {
                                   "type": "string",
-                                  "description": "The boleto line or the Pix key, masked."
+                                  "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                 },
                                 "beneficiary_name": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                 },
                                 "beneficiary_document_masked": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail, masked."
+                                  "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                 },
                                 "due_date": {
                                   "type": [
@@ -115392,7 +116637,8 @@
                                       "rail_switched",
                                       "ways_amount_mismatch",
                                       "ways_unavailable",
-                                      "pix_destination_unverified"
+                                      "pix_destination_unverified",
+                                      "pix_payee_declared"
                                     ]
                                   },
                                   "status": {
@@ -115461,6 +116707,26 @@
                                     },
                                     "message": {
                                       "type": "string"
+                                    },
+                                    "provider_code": {
+                                      "type": "string",
+                                      "description": "The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text."
+                                    },
+                                    "provider_stage": {
+                                      "type": "string",
+                                      "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                                    },
+                                    "provider_http_status": {
+                                      "type": "integer",
+                                      "description": "The HTTP status of the provider answer that refused."
+                                    },
+                                    "end_to_end_id": {
+                                      "type": "string",
+                                      "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                                    },
+                                    "client_code": {
+                                      "type": "string",
+                                      "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                                     }
                                   },
                                   "required": [
@@ -115678,6 +116944,65 @@
                       "type": "string",
                       "minLength": 20,
                       "maxLength": 1024
+                    },
+                    "pix_bank_account": {
+                      "type": "object",
+                      "properties": {
+                        "ispb": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 8,
+                          "description": "The payee institution's ISPB, 8 digits. Send this or `bank_code`."
+                        },
+                        "bank_code": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 3,
+                          "description": "The payee bank's three-digit code (COMPE), e.g. `001`. Send this or `ispb`."
+                        },
+                        "branch": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 10,
+                          "description": "The branch (agência), up to 4 digits, without its check digit."
+                        },
+                        "account": {
+                          "type": "string",
+                          "minLength": 2,
+                          "maxLength": 24,
+                          "description": "The account number WITH its check digit (punctuation is ignored; it may end in X)."
+                        },
+                        "account_type": {
+                          "type": "string",
+                          "enum": [
+                            "checking",
+                            "savings",
+                            "payment"
+                          ],
+                          "description": "`checking` (corrente), `savings` (poupança) or `payment` (conta de pagamento)."
+                        },
+                        "document": {
+                          "type": "string",
+                          "minLength": 11,
+                          "maxLength": 18,
+                          "description": "The payee's CPF or CNPJ; its check digits must hold. Shown masked, never whole."
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 2,
+                          "maxLength": 120,
+                          "description": "The payee's name, as the person states it."
+                        }
+                      },
+                      "required": [
+                        "branch",
+                        "account",
+                        "account_type",
+                        "document",
+                        "name"
+                      ],
+                      "additionalProperties": false,
+                      "description": "A corrected destination by bank details; the item is checked again locally, with no DICT consult."
                     },
                     "description": {
                       "type": "string",
@@ -115944,26 +117269,27 @@
                                           "boleto",
                                           "pix_key",
                                           "br_code_static",
-                                          "br_code_dynamic"
+                                          "br_code_dynamic",
+                                          "pix_bank_account"
                                         ]
                                       },
                                       "display": {
                                         "type": "string",
-                                        "description": "The boleto line or the Pix key, masked."
+                                        "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                       },
                                       "beneficiary_name": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                       },
                                       "beneficiary_document_masked": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail, masked."
+                                        "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                       },
                                       "due_date": {
                                         "type": [
@@ -116114,26 +117440,27 @@
                                     "boleto",
                                     "pix_key",
                                     "br_code_static",
-                                    "br_code_dynamic"
+                                    "br_code_dynamic",
+                                    "pix_bank_account"
                                   ]
                                 },
                                 "display": {
                                   "type": "string",
-                                  "description": "The boleto line or the Pix key, masked."
+                                  "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                 },
                                 "beneficiary_name": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                 },
                                 "beneficiary_document_masked": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail, masked."
+                                  "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                 },
                                 "due_date": {
                                   "type": [
@@ -116214,7 +117541,8 @@
                                       "rail_switched",
                                       "ways_amount_mismatch",
                                       "ways_unavailable",
-                                      "pix_destination_unverified"
+                                      "pix_destination_unverified",
+                                      "pix_payee_declared"
                                     ]
                                   },
                                   "status": {
@@ -116283,6 +117611,26 @@
                                     },
                                     "message": {
                                       "type": "string"
+                                    },
+                                    "provider_code": {
+                                      "type": "string",
+                                      "description": "The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text."
+                                    },
+                                    "provider_stage": {
+                                      "type": "string",
+                                      "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                                    },
+                                    "provider_http_status": {
+                                      "type": "integer",
+                                      "description": "The HTTP status of the provider answer that refused."
+                                    },
+                                    "end_to_end_id": {
+                                      "type": "string",
+                                      "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                                    },
+                                    "client_code": {
+                                      "type": "string",
+                                      "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                                     }
                                   },
                                   "required": [
@@ -116627,7 +117975,7 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 140,
-                            "description": "A Pix key: CPF, CNPJ, e-mail, +55 phone or random (EVP)."
+                            "description": "A Pix key: CPF, CNPJ, e-mail, phone (typed with or without +55) or random (EVP)."
                           },
                           "boleto_line": {
                             "type": "string",
@@ -116640,6 +117988,65 @@
                             "minLength": 20,
                             "maxLength": 1024,
                             "description": "A Pix copia-e-cola (BR Code, `000201…`)."
+                          },
+                          "pix_bank_account": {
+                            "type": "object",
+                            "properties": {
+                              "ispb": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 8,
+                                "description": "The payee institution's ISPB, 8 digits. Send this or `bank_code`."
+                              },
+                              "bank_code": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 3,
+                                "description": "The payee bank's three-digit code (COMPE), e.g. `001`. Send this or `ispb`."
+                              },
+                              "branch": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 10,
+                                "description": "The branch (agência), up to 4 digits, without its check digit."
+                              },
+                              "account": {
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 24,
+                                "description": "The account number WITH its check digit (punctuation is ignored; it may end in X)."
+                              },
+                              "account_type": {
+                                "type": "string",
+                                "enum": [
+                                  "checking",
+                                  "savings",
+                                  "payment"
+                                ],
+                                "description": "`checking` (corrente), `savings` (poupança) or `payment` (conta de pagamento)."
+                              },
+                              "document": {
+                                "type": "string",
+                                "minLength": 11,
+                                "maxLength": 18,
+                                "description": "The payee's CPF or CNPJ; its check digits must hold. Shown masked, never whole."
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 120,
+                                "description": "The payee's name, as the person states it."
+                              }
+                            },
+                            "required": [
+                              "branch",
+                              "account",
+                              "account_type",
+                              "document",
+                              "name"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A Pix by bank details (no key, no DICT consult). The amount is the one stated: send `amount_minor`. Paid only by a person's own Pay."
                           },
                           "amount_minor": {
                             "type": "integer",
@@ -116912,26 +118319,27 @@
                                           "boleto",
                                           "pix_key",
                                           "br_code_static",
-                                          "br_code_dynamic"
+                                          "br_code_dynamic",
+                                          "pix_bank_account"
                                         ]
                                       },
                                       "display": {
                                         "type": "string",
-                                        "description": "The boleto line or the Pix key, masked."
+                                        "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                       },
                                       "beneficiary_name": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                       },
                                       "beneficiary_document_masked": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail, masked."
+                                        "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                       },
                                       "due_date": {
                                         "type": [
@@ -117082,26 +118490,27 @@
                                     "boleto",
                                     "pix_key",
                                     "br_code_static",
-                                    "br_code_dynamic"
+                                    "br_code_dynamic",
+                                    "pix_bank_account"
                                   ]
                                 },
                                 "display": {
                                   "type": "string",
-                                  "description": "The boleto line or the Pix key, masked."
+                                  "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                 },
                                 "beneficiary_name": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                 },
                                 "beneficiary_document_masked": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail, masked."
+                                  "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                 },
                                 "due_date": {
                                   "type": [
@@ -117182,7 +118591,8 @@
                                       "rail_switched",
                                       "ways_amount_mismatch",
                                       "ways_unavailable",
-                                      "pix_destination_unverified"
+                                      "pix_destination_unverified",
+                                      "pix_payee_declared"
                                     ]
                                   },
                                   "status": {
@@ -117251,6 +118661,26 @@
                                     },
                                     "message": {
                                       "type": "string"
+                                    },
+                                    "provider_code": {
+                                      "type": "string",
+                                      "description": "The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text."
+                                    },
+                                    "provider_stage": {
+                                      "type": "string",
+                                      "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                                    },
+                                    "provider_http_status": {
+                                      "type": "integer",
+                                      "description": "The HTTP status of the provider answer that refused."
+                                    },
+                                    "end_to_end_id": {
+                                      "type": "string",
+                                      "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                                    },
+                                    "client_code": {
+                                      "type": "string",
+                                      "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                                     }
                                   },
                                   "required": [
@@ -117848,26 +119278,27 @@
                                           "boleto",
                                           "pix_key",
                                           "br_code_static",
-                                          "br_code_dynamic"
+                                          "br_code_dynamic",
+                                          "pix_bank_account"
                                         ]
                                       },
                                       "display": {
                                         "type": "string",
-                                        "description": "The boleto line or the Pix key, masked."
+                                        "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                       },
                                       "beneficiary_name": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                       },
                                       "beneficiary_document_masked": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail, masked."
+                                        "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                       },
                                       "due_date": {
                                         "type": [
@@ -118018,26 +119449,27 @@
                                     "boleto",
                                     "pix_key",
                                     "br_code_static",
-                                    "br_code_dynamic"
+                                    "br_code_dynamic",
+                                    "pix_bank_account"
                                   ]
                                 },
                                 "display": {
                                   "type": "string",
-                                  "description": "The boleto line or the Pix key, masked."
+                                  "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                 },
                                 "beneficiary_name": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                 },
                                 "beneficiary_document_masked": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail, masked."
+                                  "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                 },
                                 "due_date": {
                                   "type": [
@@ -118118,7 +119550,8 @@
                                       "rail_switched",
                                       "ways_amount_mismatch",
                                       "ways_unavailable",
-                                      "pix_destination_unverified"
+                                      "pix_destination_unverified",
+                                      "pix_payee_declared"
                                     ]
                                   },
                                   "status": {
@@ -118187,6 +119620,26 @@
                                     },
                                     "message": {
                                       "type": "string"
+                                    },
+                                    "provider_code": {
+                                      "type": "string",
+                                      "description": "The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text."
+                                    },
+                                    "provider_stage": {
+                                      "type": "string",
+                                      "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                                    },
+                                    "provider_http_status": {
+                                      "type": "integer",
+                                      "description": "The HTTP status of the provider answer that refused."
+                                    },
+                                    "end_to_end_id": {
+                                      "type": "string",
+                                      "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                                    },
+                                    "client_code": {
+                                      "type": "string",
+                                      "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                                     }
                                   },
                                   "required": [
@@ -118807,26 +120260,27 @@
                                           "boleto",
                                           "pix_key",
                                           "br_code_static",
-                                          "br_code_dynamic"
+                                          "br_code_dynamic",
+                                          "pix_bank_account"
                                         ]
                                       },
                                       "display": {
                                         "type": "string",
-                                        "description": "The boleto line or the Pix key, masked."
+                                        "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                       },
                                       "beneficiary_name": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                        "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                       },
                                       "beneficiary_document_masked": {
                                         "type": [
                                           "string",
                                           "null"
                                         ],
-                                        "description": "From the rail, masked."
+                                        "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                       },
                                       "due_date": {
                                         "type": [
@@ -118977,26 +120431,27 @@
                                     "boleto",
                                     "pix_key",
                                     "br_code_static",
-                                    "br_code_dynamic"
+                                    "br_code_dynamic",
+                                    "pix_bank_account"
                                   ]
                                 },
                                 "display": {
                                   "type": "string",
-                                  "description": "The boleto line or the Pix key, masked."
+                                  "description": "The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits."
                                 },
                                 "beneficiary_name": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document."
+                                  "description": "From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`)."
                                 },
                                 "beneficiary_document_masked": {
                                   "type": [
                                     "string",
                                     "null"
                                   ],
-                                  "description": "From the rail, masked."
+                                  "description": "From the rail, masked. For `pix_bank_account`, the stated document, masked."
                                 },
                                 "due_date": {
                                   "type": [
@@ -119077,7 +120532,8 @@
                                       "rail_switched",
                                       "ways_amount_mismatch",
                                       "ways_unavailable",
-                                      "pix_destination_unverified"
+                                      "pix_destination_unverified",
+                                      "pix_payee_declared"
                                     ]
                                   },
                                   "status": {
@@ -119146,6 +120602,26 @@
                                     },
                                     "message": {
                                       "type": "string"
+                                    },
+                                    "provider_code": {
+                                      "type": "string",
+                                      "description": "The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text."
+                                    },
+                                    "provider_stage": {
+                                      "type": "string",
+                                      "description": "Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`."
+                                    },
+                                    "provider_http_status": {
+                                      "type": "integer",
+                                      "description": "The HTTP status of the provider answer that refused."
+                                    },
+                                    "end_to_end_id": {
+                                      "type": "string",
+                                      "description": "The Pix endToEndId the refused cash-out was sent under, for the provider's support."
+                                    },
+                                    "client_code": {
+                                      "type": "string",
+                                      "description": "Our clientCode for the refused cash-out (Celcoin's idempotency anchor)."
                                     }
                                   },
                                   "required": [
@@ -119605,8 +121081,8 @@
       },
       "/v1/account/statement": {
         "get": {
-          "summary": "The account statement (extrato) of a period, as PDF or one page as PNG",
-          "description": "The statement of the project's account over `[from, to]` (calendar days in America/Sao_Paulo, inclusive, at most 92 days, `to` not after today): holder, document, institution, agency and account; opening balance, inflows, outflows and closing balance over the BOOKED balance (the ledger kinds that move it: fund, debit, fee, reverse); reserves (holds open at the end of the period) shown apart and outside the balance identity; one row per balance-moving entry, newest first; A4, paginated, the column header on every page.\n\n`closing = opening + inflows - outflows` is asserted in code against an independent aggregate: a period that does not reconcile answers 500 `statement_not_reconciled` and no document. The wallet set is the one the account balances sum (a Test project with a bound account: that account's wallet), so the closing balance at `to = today` equals the account's booked balance.\n\n`format=png&page=N` answers ONE page of the same statement as an image (1-based, 25 lines a page, at most 8 pages; the PDF carries every line), the pages the hosted MCP connector attaches, so a client that does not render an embedded PDF reads it. Its `X-CodeSpar-Document-Pages` header says how many pages there are, and a page out of range answers 404 `statement_page_not_found` with `details.pages`.\n\nRead-only; nothing is cached. The Wallet's CSV export is unchanged and separate.",
+          "summary": "The account statement (extrato) of a period, as PDF, one page as PNG, or Excel (XLSX)",
+          "description": "The statement of the project's account over `[from, to]` (calendar days in America/Sao_Paulo, inclusive, at most 92 days, `to` not after today): holder, document, institution, agency and account; opening balance, inflows, outflows and closing balance over the BOOKED balance (the ledger kinds that move it: fund, debit, fee, reverse); reserves (holds open at the end of the period) shown apart and outside the balance identity; one row per balance-moving entry, newest first; A4, paginated, the column header on every page.\n\n`closing = opening + inflows - outflows` is asserted in code against an independent aggregate: a period that does not reconcile answers 500 `statement_not_reconciled` and no document. The wallet set is the one the account balances sum (a Test project with a bound account: that account's wallet), so the closing balance at `to = today` equals the account's booked balance.\n\n`format=png&page=N` answers ONE page of the same statement as an image (1-based, 25 lines a page, at most 8 pages; the PDF carries every line), the pages the hosted MCP connector attaches, so a client that does not render an embedded PDF reads it. Its `X-CodeSpar-Document-Pages` header says how many pages there are, and a page out of range answers 404 `statement_page_not_found` with `details.pages`.\n\n`format=xlsx` answers the same statement as an Excel workbook, from the same model and with the same refusals as the PDF: every line the PDF lists, amounts as signed numbers in the currency's unit, dates in America/Sao_Paulo, the header row frozen and filterable. It needs no renderer, so it never answers 503.\n\nRead-only; nothing is cached. The Wallet's CSV export is unchanged and separate.",
           "parameters": [
             {
               "schema": {
@@ -119635,13 +121111,14 @@
                 "type": "string",
                 "enum": [
                   "pdf",
-                  "png"
+                  "png",
+                  "xlsx"
                 ],
                 "default": "pdf",
-                "description": "`pdf` (default): the whole period. `png`: ONE page of the statement as an image, chosen by `page`, the same pages the hosted MCP connector attaches (25 lines each, at most 8 pages; the PDF carries every line)."
+                "description": "`pdf` (default): the whole period. `png`: ONE page of the statement as an image, chosen by `page`, the same pages the hosted MCP connector attaches (25 lines each, at most 8 pages; the PDF carries every line). `xlsx`: the same statement (same lines, totals and refusals as the PDF) as an Excel workbook, amounts as numbers and dates in America/Sao_Paulo."
               },
               "required": false,
-              "description": "`pdf` (default): the whole period. `png`: ONE page of the statement as an image, chosen by `page`, the same pages the hosted MCP connector attaches (25 lines each, at most 8 pages; the PDF carries every line).",
+              "description": "`pdf` (default): the whole period. `png`: ONE page of the statement as an image, chosen by `page`, the same pages the hosted MCP connector attaches (25 lines each, at most 8 pages; the PDF carries every line). `xlsx`: the same statement (same lines, totals and refusals as the PDF) as an Excel workbook, amounts as numbers and dates in America/Sao_Paulo.",
               "name": "format",
               "in": "query"
             },
@@ -119671,7 +121148,7 @@
           ],
           "responses": {
             "200": {
-              "description": "The statement (PDF), or one page of it (PNG, with `X-CodeSpar-Document-Pages`).",
+              "description": "The statement (PDF), one page of it (PNG, with `X-CodeSpar-Document-Pages`), or the same statement as an Excel workbook (XLSX).",
               "headers": {
                 "X-CodeSpar-Document-Sha256": {
                   "description": "SHA-256 of the document's structured content (the model the template renders). The same receipt answers the same value on every call.",
@@ -119698,11 +121175,17 @@
                     "type": "string",
                     "format": "binary"
                   }
+                },
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                  "schema": {
+                    "type": "string",
+                    "format": "binary"
+                  }
                 }
               }
             },
             "400": {
-              "description": "`format` is neither `pdf` nor `png` (`document_format_invalid`); `page` is not a whole number of 1 or more (`statement_page_invalid`); or the period is malformed, `from` is after `to`, `to` is after today, or the span exceeds the maximum (`statement_period_invalid`, `details.reason`).",
+              "description": "`format` is none of `pdf`, `png` or `xlsx` (`document_format_invalid`); `page` is not a whole number of 1 or more (`statement_page_invalid`); or the period is malformed, `from` is after `to`, `to` is after today, or the span exceeds the maximum (`statement_period_invalid`, `details.reason`).",
               "content": {
                 "application/json": {
                   "schema": {
@@ -124021,6 +125504,51 @@
                   }
                 }
               }
+            },
+            "409": {
+              "description": "`account_designation_invalid` when the initial settings carry a non-empty `account_binding_id`: a project being created has no account binding to designate. No project is created.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "error": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "account_designation_invalid"
+                            ]
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "details": {
+                            "type": "object",
+                            "additionalProperties": {}
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "request_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Echoes the `X-Request-Id` header when the request carried one."
+                      }
+                    },
+                    "required": [
+                      "error",
+                      "request_id"
+                    ]
+                  }
+                }
+              }
             }
           },
           "x-codespar-scope": "projects:write",
@@ -124813,7 +126341,7 @@
       "/v1/projects/{id}/settings": {
         "get": {
           "summary": "Read a project's effective settings",
-          "description": "Every setting declared for the project's environment, with its effective value, the declared default, and whether the value was set explicitly or is still tracking that default. `explicit: false` means the key will follow the default if the default ever moves.\n\nSCOPE. A key created with an explicit scope list needs `projects:settings` and is answered with 403 without it. A wildcard key passes: the wildcard is what a key gets when it is created without an explicit list, which is every key by default.\n\nThis read alone carries NO role gate. The write and the history read below both do, and what that gate does is described on each of them. An API key reads only the project it was issued in: another `{id}` is 403 `api_key_other_project`.\n\nThe list is filtered by environment: a setting declared test-only does not appear on a live project at all, so an empty list is a normal answer rather than an error. A stored value whose key is no longer declared is omitted too. Every setting the registry declares as this is written applies to `test` only, which makes an empty list what a `live` project returns — a fact about the current declarations, not about this route.\n\nA cross-tenant id is 404.",
+          "description": "Every setting declared for the project's environment, with its effective value, the declared default, and whether the value was set explicitly or is still tracking that default. `explicit: false` means the key will follow the default if the default ever moves.\n\nSCOPE. A key created with an explicit scope list needs `projects:settings` and is answered with 403 without it. A wildcard key passes: the wildcard is what a key gets when it is created without an explicit list, which is every key by default.\n\nThis read alone carries NO role gate. The write and the history read below both do, and what that gate does is described on each of them. An API key reads only the project it was issued in: another `{id}` is 403 `api_key_other_project`.\n\nThe list is filtered by environment: a setting declared test-only does not appear on a live project at all, so an empty list is a normal answer rather than an error. A stored value whose key is no longer declared is omitted too. Every setting the registry declares as this is written applies to `test` only except `account_binding_id`, which applies to both, so a `live` project lists that one key — a fact about the current declarations, not about this route.\n\nA cross-tenant id is 404.",
           "parameters": [
             {
               "schema": {
@@ -125122,6 +126650,51 @@
                         "properties": {
                           "code": {
                             "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "details": {
+                            "type": "object",
+                            "additionalProperties": {}
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "request_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Echoes the `X-Request-Id` header when the request carried one."
+                      }
+                    },
+                    "required": [
+                      "error",
+                      "request_id"
+                    ]
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "`account_designation_invalid`: `account_binding_id` names no open, PROVEN account binding of this project (project-account.ts). `details.reason` is `designated_binding_not_found`, `designated_binding_not_open` or `designated_binding_not_proven`; `details.candidates` lists the bindings that may be named (binding_id, consumer_id, holder, kind, proof; never a document or an account number), the same list `GET /v1/account/balances` returns as `account.candidates`. Nothing is written. An empty string or a `null` reset clears the designation and is never refused.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "error": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "account_designation_invalid"
+                            ]
                           },
                           "message": {
                             "type": "string"
