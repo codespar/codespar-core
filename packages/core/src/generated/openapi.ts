@@ -1,5 +1,5 @@
 // GENERATED FILE — do not edit.
-// Source: openapi-snapshot.json (sha256 457b288e263796bc7ac1e27f908b85922ab253edc34dd95057b36cb4a3d2d59d, fetched 2026-11-24T17:06:41.532Z
+// Source: openapi-snapshot.json (sha256 3b827483463ccd077f07165bba6ace0e9a5ac50159acd3e99325dfb547bcb8e9, fetched 2026-12-05T03:58:43.533Z
 //         from https://api.codespar.dev/openapi.json, API 0.3.0).
 // Regenerate: npm run spec:generate (in packages/core)
 export interface paths {
@@ -36,7 +36,7 @@ export interface paths {
                             authorization_servers: string[];
                             bearer_methods_supported: string[];
                             scopes_supported: string[];
-                            /** @description Present only with OAUTH_CONSENT_FLOW=consent. Not an RFC 9728 parameter: it repeats the authorization server's list, so a client that reads only this document learns a client secret is accepted. */
+                            /** @description Present only while key-less consent is open (the KEYLESS_CONSENT switch). Not an RFC 9728 parameter: it repeats the authorization server's list, so a client that reads only this document learns a client secret is accepted. */
                             token_endpoint_auth_methods_supported?: string[];
                         };
                     };
@@ -82,7 +82,7 @@ export interface paths {
                             authorization_servers: string[];
                             bearer_methods_supported: string[];
                             scopes_supported: string[];
-                            /** @description Present only with OAUTH_CONSENT_FLOW=consent, as on the root copy. Not an RFC 9728 parameter: it repeats the authorization server's list, so a client that reads only this document learns a client secret is accepted. */
+                            /** @description Present only while key-less consent is open, as on the root copy. Not an RFC 9728 parameter: it repeats the authorization server's list, so a client that reads only this document learns a client secret is accepted. */
                             token_endpoint_auth_methods_supported?: string[];
                         };
                     };
@@ -182,7 +182,7 @@ export interface paths {
         };
         /**
          * Authorization-server metadata (RFC 8414)
-         * @description The three endpoint URLs below, absolute under the issuer, plus what this server supports: `response_types_supported: ["code"]`, `grant_types_supported: ["authorization_code", "refresh_token"]`, `code_challenge_methods_supported: ["S256"]` and `token_endpoint_auth_methods_supported: ["none"]`, with `client_secret_basic` and `client_secret_post` added (and `offline_access` in `scopes_supported`) only when OAUTH_CONSENT_FLOW=consent.
+         * @description The three endpoint URLs below, absolute under the issuer, plus what this server supports: `response_types_supported: ["code"]`, `grant_types_supported: ["authorization_code", "refresh_token"]`, `code_challenge_methods_supported: ["S256"]` and `token_endpoint_auth_methods_supported: ["none"]`, with `client_secret_basic` and `client_secret_post` added (and `offline_access` in `scopes_supported`) only when key-less consent is open (the KEYLESS_CONSENT switch).
          *
          *     Read the last two together. `none` is every dynamically registered client: a PUBLIC client with no secret. The two secret methods are for a client CodeSpar registered ahead of time with a secret. PKCE S256 is mandatory for EVERY client, secret or not, rather than preferred. `plain` is never advertised and is refused at the authorize endpoint. Host-aware, like the document above.
          */
@@ -336,7 +336,7 @@ export interface paths {
          *
          *     Errors are rendered as HTML with status 400 and are NOT redirected: per RFC 6749 §4.1.2.1 an invalid `client_id`/`redirect_uri` must not be redirected to, and this endpoint keeps that posture for every error so a human sees the reason on the page. A scope request this server cannot satisfy is refused here, before the form asking for a key is drawn.
          *
-         *     Where the deployment runs signed-in consent (`OAUTH_CONSENT_FLOW=consent`) no key is asked for: a valid request is held server-side and answered with a 302 to the web consent page, where a signed-in admin approves it. An unknown `client_id` or a `redirect_uri` that is not an exact registered match still gets the 400 page and is never redirected; every other refusal (`unsupported_response_type`, `invalid_request`, `invalid_scope`, `invalid_target` for a `resource` that is not this server's MCP endpoint) goes back to `redirect_uri` as an OAuth error with the `state`.
+         *     While signed-in consent is open (the `KEYLESS_CONSENT` switch) no key is asked for: a valid request is held server-side and answered with a 302 to the web consent page, where a signed-in admin approves it. An unknown `client_id` or a `redirect_uri` that is not an exact registered match still gets the 400 page and is never redirected; every other refusal (`unsupported_response_type`, `invalid_request`, `invalid_scope`, `invalid_target` for a `resource` that is not this server's MCP endpoint) goes back to `redirect_uri` as an OAuth error with the `state`.
          */
         get: {
             parameters: {
@@ -393,7 +393,7 @@ export interface paths {
          *
          *     On success: 302 to `redirect_uri` with `code` and `state`. The code is single-use, short-lived, and bound to the tenant, the client, the redirect URI, the PKCE challenge AND the API key that authorized it — so revoking that key invalidates every token the code goes on to mint, and the token's scopes can never exceed the key's own. On refusal the page re-renders as HTML with 400.
          *
-         *     Where the deployment runs signed-in consent (`OAUTH_CONSENT_FLOW=consent`) this answers 404 and mints no code: no key is accepted.
+         *     While signed-in consent is on for everyone (the `KEYLESS_CONSENT` switch) this answers 404 and mints no code: no key is accepted. While it is open only to the organizations a pilot list names, a key of one of those organizations is refused the same way, and any other organization's key is accepted.
          */
         post: {
             parameters: {
@@ -679,7 +679,7 @@ export interface paths {
          * Signed-in consent — approve or deny a held authorization request
          * @description The person's decision, made with a Clerk session token minted at the click (older than 120 seconds is 403 `user_token_stale`). Same headers as the read, and no Authorization header. An approval by an owner or admin of the project's organization makes a `full` grant; an approval by a member makes a `read_only` grant whose tool calls are limited to the read tools; a person with no role in that organization is refused `no_role`. Approve or deny, the answer is 200 with the URL to send the browser to: the client's redirect URI with `code` and `state` on approval, or with `error=access_denied` and `state` on deny.
          *
-         *     Decide-only refusals: `invalid_body` (400), `project_not_in_org` (403), and for an approval `no_role`, `not_open_yet`, `project_archived`, `live_not_available`, `no_grantable_scopes` (403) and `invalid_client` / `invalid_request` (400). None of them consumes the request. JSON `{ "error": "<code>" }`. `bearer_token_cannot_decide` (403, an Authorization header was sent), `unauthorized` (401, no valid service key), `user_token_required` / `user_token_invalid` / `user_token_identity_mismatch` / `user_token_wrong_party` (403), `user_token_verification_unconfigured` (503), `rate_limit_exceeded` (429 with `Retry-After`), `pending_not_found` (404), `handle_bound_to_other` (403), `pending_decided` (409), `pending_expired` (410), and 404 `consent_flow_disabled` when the deployment does not run signed-in consent.
+         *     Decide-only refusals: `invalid_body` (400), `project_not_in_org` (403), and for an approval `no_role`, `not_open_yet`, `project_archived`, `no_grantable_scopes` (403) and `invalid_client` / `invalid_request` (400). None of them consumes the request. JSON `{ "error": "<code>" }`. `bearer_token_cannot_decide` (403, an Authorization header was sent), `unauthorized` (401, no valid service key), `user_token_required` / `user_token_invalid` / `user_token_identity_mismatch` / `user_token_wrong_party` (403), `user_token_verification_unconfigured` (503), `rate_limit_exceeded` (429 with `Retry-After`), `pending_not_found` (404), `handle_bound_to_other` (403), `pending_decided` (409), `pending_expired` (410), and 404 `consent_flow_disabled` when the deployment does not run signed-in consent.
          */
         post: {
             parameters: {
@@ -1961,7 +1961,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        /** @description The event type to subscribe to. Matching is EXACT string equality — there is no prefix and no wildcard, so `commerce.payment.succeeded` does not receive `commerce.payment.received`. A name outside the list below is accepted and recorded (`trigger.event_unknown`) rather than refused, so you can subscribe ahead of a release; until something emits it the subscription simply never fires. What this build emits: account_binding.closed, agent_autonomy.changed, api_key.mandate_bound, api_key.mandate_unbound, approval.decided, approval.pending, collect.attempt.cancelled, collect.attempt.expired, collect.attempt.failed, collect.attempt.issued, collect.attempt.ready, collect.attempt.superseded, collect.link.archived, collect.link.paused, collect.link.published, collect.payment.exception, collect.payment.paid, collect.refund.awaiting_decision, collect.refund.honored, collect.refund.required, commerce.account_entry_credit.received, commerce.account_entry_debit.received, commerce.account_launch_in.received, commerce.account_launch_out.received, commerce.account_status.changed, commerce.cashout.confirmed, commerce.charge.cancelled, commerce.charge.created, commerce.charge.expired, commerce.charge.expiry_notified, commerce.charge.failed, commerce.charge.paid, commerce.charge.payment_notified, commerce.charge.payment_received, commerce.dict_claim.cancelled, commerce.dict_claim.completed, commerce.dict_claim.confirmed, commerce.dict_claim.opened, commerce.dict_claim.waiting, commerce.internal_transfer_in.received, commerce.internal_transfer_out.received, commerce.mandate.expiring, commerce.mandate.granted, commerce.mandate.paused, commerce.mandate.resumed, commerce.mandate.revoked, commerce.onboarding.backgroundcheck_approved, commerce.onboarding.backgroundcheck_pending, commerce.onboarding.backgroundcheck_rejected, commerce.onboarding.documentscopy_approved, commerce.onboarding.documentscopy_pending, commerce.onboarding.documentscopy_processing, commerce.onboarding.documentscopy_rejected, commerce.onboarding.proposal_approved, commerce.onboarding.proposal_processing_documentscopy, commerce.onboarding.proposal_rejected, commerce.organization.paused, commerce.organization.resumed, commerce.payment.failed, commerce.payment.pending, commerce.payment.received, commerce.payment.refunded, commerce.payment.succeeded, commerce.payment.updated, commerce.pix_out.failed, commerce.pix_out.succeeded, commerce.pix_out.unconfirmed, commerce.pix_reversal_in.received, commerce.pix_reversal_out.received, commerce.recurrence.authorized, commerce.recurrence.cancelled, commerce.recurrence.cycle.accepted, commerce.recurrence.cycle.announced_late, commerce.recurrence.cycle.awaiting_instruction, commerce.recurrence.cycle.cancelled, commerce.recurrence.cycle.expired, commerce.recurrence.cycle.instruction_blocked, commerce.recurrence.cycle.instruction_missing, commerce.recurrence.cycle.instruction_refused, commerce.recurrence.cycle.paid, commerce.recurrence.cycle.queued_instruction_expired, commerce.recurrence.cycle.rejected, commerce.recurrence.cycle.scheduled, commerce.recurrence.cycle.settled_by_held_credit, commerce.recurrence.denied, commerce.recurrence.requested, commerce.recurrence.settlement_held, commerce.recurrence.settlement_hold_overdue, commerce.recurrence.settlement_hold_resolved, commerce.recurrence.settlement_possible_double_credit, commerce.rinne.observed, commerce.spend.failed, commerce.spend.settled, commerce.ted_in.succeeded, dda.boleto.registered, dda.subscription.activated, dda.subscription.failed, gate.paywall.charged, oauth.consent_denied, oauth.grant_created, oauth.grant_replaced, oauth.grant_revoked, payable.batch.completed, payable.batch.item_executed, payable.batch.item_refused, payable.rejected, project.archived, project.unarchived, proxy_call.failed, proxy_call.succeeded, sandbox.provisioning.account_bound, sandbox.provisioning.initial_credit, sandbox.provisioning.pix_key_registered, sandbox.provisioning.resumed, session.closed, space_credential_revocation.requested, spaces_consent.accepted, spaces_customer_account.resumed, spaces_customer_account.suspended, system.health.degraded, system.health.recovered, tool_call.failed, tool_call.succeeded, trigger.delivery.failed, trigger.paused_automatically, trigger.test_fire, user.signed_up, wallet.balance.below. */
+                        /** @description The event type to subscribe to. Matching is EXACT string equality — there is no prefix and no wildcard, so `commerce.payment.succeeded` does not receive `commerce.payment.received`. A name outside the list below is accepted and recorded (`trigger.event_unknown`) rather than refused, so you can subscribe ahead of a release; until something emits it the subscription simply never fires. What this build emits: account_binding.closed, agent_autonomy.changed, api_key.mandate_binding_decline_undone, api_key.mandate_binding_declined, api_key.mandate_bound, api_key.mandate_unbound, approval.decided, approval.pending, collect.attempt.cancelled, collect.attempt.expired, collect.attempt.failed, collect.attempt.issued, collect.attempt.ready, collect.attempt.superseded, collect.link.archived, collect.link.paused, collect.link.published, collect.payment.exception, collect.payment.paid, collect.refund.awaiting_decision, collect.refund.honored, collect.refund.required, commerce.account_entry_credit.received, commerce.account_entry_debit.received, commerce.account_launch_in.received, commerce.account_launch_out.received, commerce.account_status.changed, commerce.cashout.confirmed, commerce.charge.cancelled, commerce.charge.created, commerce.charge.expired, commerce.charge.expiry_notified, commerce.charge.failed, commerce.charge.paid, commerce.charge.payment_notified, commerce.charge.payment_received, commerce.dict_claim.cancelled, commerce.dict_claim.completed, commerce.dict_claim.confirmed, commerce.dict_claim.opened, commerce.dict_claim.waiting, commerce.internal_transfer_in.received, commerce.internal_transfer_out.received, commerce.mandate.expiring, commerce.mandate.granted, commerce.mandate.paused, commerce.mandate.resumed, commerce.mandate.revoked, commerce.onboarding.backgroundcheck_approved, commerce.onboarding.backgroundcheck_pending, commerce.onboarding.backgroundcheck_rejected, commerce.onboarding.documentscopy_approved, commerce.onboarding.documentscopy_pending, commerce.onboarding.documentscopy_processing, commerce.onboarding.documentscopy_rejected, commerce.onboarding.proposal_approved, commerce.onboarding.proposal_processing_documentscopy, commerce.onboarding.proposal_rejected, commerce.organization.paused, commerce.organization.resumed, commerce.payment.failed, commerce.payment.pending, commerce.payment.received, commerce.payment.refunded, commerce.payment.succeeded, commerce.payment.updated, commerce.pix_out.failed, commerce.pix_out.succeeded, commerce.pix_out.unconfirmed, commerce.pix_reversal_in.received, commerce.pix_reversal_out.received, commerce.recurrence.authorized, commerce.recurrence.cancelled, commerce.recurrence.cycle.accepted, commerce.recurrence.cycle.announced_late, commerce.recurrence.cycle.awaiting_instruction, commerce.recurrence.cycle.cancelled, commerce.recurrence.cycle.expired, commerce.recurrence.cycle.instruction_blocked, commerce.recurrence.cycle.instruction_missing, commerce.recurrence.cycle.instruction_refused, commerce.recurrence.cycle.paid, commerce.recurrence.cycle.queued_instruction_expired, commerce.recurrence.cycle.rejected, commerce.recurrence.cycle.scheduled, commerce.recurrence.cycle.settled_by_held_credit, commerce.recurrence.denied, commerce.recurrence.requested, commerce.recurrence.settlement_held, commerce.recurrence.settlement_hold_overdue, commerce.recurrence.settlement_hold_resolved, commerce.recurrence.settlement_possible_double_credit, commerce.rinne.observed, commerce.spend.failed, commerce.spend.settled, commerce.ted_in.succeeded, dda.boleto.registered, dda.subscription.activated, dda.subscription.failed, gate.paywall.charged, mandate.binding_declined, mandate.binding_pending, mandate.binding_restored, oauth.consent_denied, oauth.grant_created, oauth.grant_replaced, oauth.grant_revoked, payable.batch.completed, payable.batch.item_executed, payable.batch.item_refused, payable.rejected, project.archived, project.unarchived, proxy_call.failed, proxy_call.succeeded, sandbox.provisioning.account_bound, sandbox.provisioning.initial_credit, sandbox.provisioning.pix_key_registered, sandbox.provisioning.resumed, session.closed, space_credential_revocation.requested, spaces_consent.accepted, spaces_customer_account.resumed, spaces_customer_account.suspended, system.health.degraded, system.health.recovered, tool_call.failed, tool_call.succeeded, trigger.delivery.failed, trigger.paused_automatically, trigger.test_fire, user.signed_up, wallet.balance.below, whatsapp.daily_cap.changed, whatsapp.pin_threshold.changed. */
                         event: string;
                         server_id?: string;
                         /**
@@ -2115,7 +2115,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        /** @description The event type to subscribe to. Matching is EXACT string equality — there is no prefix and no wildcard, so `commerce.payment.succeeded` does not receive `commerce.payment.received`. A name outside the list below is accepted and recorded (`trigger.event_unknown`) rather than refused, so you can subscribe ahead of a release; until something emits it the subscription simply never fires. What this build emits: account_binding.closed, agent_autonomy.changed, api_key.mandate_bound, api_key.mandate_unbound, approval.decided, approval.pending, collect.attempt.cancelled, collect.attempt.expired, collect.attempt.failed, collect.attempt.issued, collect.attempt.ready, collect.attempt.superseded, collect.link.archived, collect.link.paused, collect.link.published, collect.payment.exception, collect.payment.paid, collect.refund.awaiting_decision, collect.refund.honored, collect.refund.required, commerce.account_entry_credit.received, commerce.account_entry_debit.received, commerce.account_launch_in.received, commerce.account_launch_out.received, commerce.account_status.changed, commerce.cashout.confirmed, commerce.charge.cancelled, commerce.charge.created, commerce.charge.expired, commerce.charge.expiry_notified, commerce.charge.failed, commerce.charge.paid, commerce.charge.payment_notified, commerce.charge.payment_received, commerce.dict_claim.cancelled, commerce.dict_claim.completed, commerce.dict_claim.confirmed, commerce.dict_claim.opened, commerce.dict_claim.waiting, commerce.internal_transfer_in.received, commerce.internal_transfer_out.received, commerce.mandate.expiring, commerce.mandate.granted, commerce.mandate.paused, commerce.mandate.resumed, commerce.mandate.revoked, commerce.onboarding.backgroundcheck_approved, commerce.onboarding.backgroundcheck_pending, commerce.onboarding.backgroundcheck_rejected, commerce.onboarding.documentscopy_approved, commerce.onboarding.documentscopy_pending, commerce.onboarding.documentscopy_processing, commerce.onboarding.documentscopy_rejected, commerce.onboarding.proposal_approved, commerce.onboarding.proposal_processing_documentscopy, commerce.onboarding.proposal_rejected, commerce.organization.paused, commerce.organization.resumed, commerce.payment.failed, commerce.payment.pending, commerce.payment.received, commerce.payment.refunded, commerce.payment.succeeded, commerce.payment.updated, commerce.pix_out.failed, commerce.pix_out.succeeded, commerce.pix_out.unconfirmed, commerce.pix_reversal_in.received, commerce.pix_reversal_out.received, commerce.recurrence.authorized, commerce.recurrence.cancelled, commerce.recurrence.cycle.accepted, commerce.recurrence.cycle.announced_late, commerce.recurrence.cycle.awaiting_instruction, commerce.recurrence.cycle.cancelled, commerce.recurrence.cycle.expired, commerce.recurrence.cycle.instruction_blocked, commerce.recurrence.cycle.instruction_missing, commerce.recurrence.cycle.instruction_refused, commerce.recurrence.cycle.paid, commerce.recurrence.cycle.queued_instruction_expired, commerce.recurrence.cycle.rejected, commerce.recurrence.cycle.scheduled, commerce.recurrence.cycle.settled_by_held_credit, commerce.recurrence.denied, commerce.recurrence.requested, commerce.recurrence.settlement_held, commerce.recurrence.settlement_hold_overdue, commerce.recurrence.settlement_hold_resolved, commerce.recurrence.settlement_possible_double_credit, commerce.rinne.observed, commerce.spend.failed, commerce.spend.settled, commerce.ted_in.succeeded, dda.boleto.registered, dda.subscription.activated, dda.subscription.failed, gate.paywall.charged, oauth.consent_denied, oauth.grant_created, oauth.grant_replaced, oauth.grant_revoked, payable.batch.completed, payable.batch.item_executed, payable.batch.item_refused, payable.rejected, project.archived, project.unarchived, proxy_call.failed, proxy_call.succeeded, sandbox.provisioning.account_bound, sandbox.provisioning.initial_credit, sandbox.provisioning.pix_key_registered, sandbox.provisioning.resumed, session.closed, space_credential_revocation.requested, spaces_consent.accepted, spaces_customer_account.resumed, spaces_customer_account.suspended, system.health.degraded, system.health.recovered, tool_call.failed, tool_call.succeeded, trigger.delivery.failed, trigger.paused_automatically, trigger.test_fire, user.signed_up, wallet.balance.below. */
+                        /** @description The event type to subscribe to. Matching is EXACT string equality — there is no prefix and no wildcard, so `commerce.payment.succeeded` does not receive `commerce.payment.received`. A name outside the list below is accepted and recorded (`trigger.event_unknown`) rather than refused, so you can subscribe ahead of a release; until something emits it the subscription simply never fires. What this build emits: account_binding.closed, agent_autonomy.changed, api_key.mandate_binding_decline_undone, api_key.mandate_binding_declined, api_key.mandate_bound, api_key.mandate_unbound, approval.decided, approval.pending, collect.attempt.cancelled, collect.attempt.expired, collect.attempt.failed, collect.attempt.issued, collect.attempt.ready, collect.attempt.superseded, collect.link.archived, collect.link.paused, collect.link.published, collect.payment.exception, collect.payment.paid, collect.refund.awaiting_decision, collect.refund.honored, collect.refund.required, commerce.account_entry_credit.received, commerce.account_entry_debit.received, commerce.account_launch_in.received, commerce.account_launch_out.received, commerce.account_status.changed, commerce.cashout.confirmed, commerce.charge.cancelled, commerce.charge.created, commerce.charge.expired, commerce.charge.expiry_notified, commerce.charge.failed, commerce.charge.paid, commerce.charge.payment_notified, commerce.charge.payment_received, commerce.dict_claim.cancelled, commerce.dict_claim.completed, commerce.dict_claim.confirmed, commerce.dict_claim.opened, commerce.dict_claim.waiting, commerce.internal_transfer_in.received, commerce.internal_transfer_out.received, commerce.mandate.expiring, commerce.mandate.granted, commerce.mandate.paused, commerce.mandate.resumed, commerce.mandate.revoked, commerce.onboarding.backgroundcheck_approved, commerce.onboarding.backgroundcheck_pending, commerce.onboarding.backgroundcheck_rejected, commerce.onboarding.documentscopy_approved, commerce.onboarding.documentscopy_pending, commerce.onboarding.documentscopy_processing, commerce.onboarding.documentscopy_rejected, commerce.onboarding.proposal_approved, commerce.onboarding.proposal_processing_documentscopy, commerce.onboarding.proposal_rejected, commerce.organization.paused, commerce.organization.resumed, commerce.payment.failed, commerce.payment.pending, commerce.payment.received, commerce.payment.refunded, commerce.payment.succeeded, commerce.payment.updated, commerce.pix_out.failed, commerce.pix_out.succeeded, commerce.pix_out.unconfirmed, commerce.pix_reversal_in.received, commerce.pix_reversal_out.received, commerce.recurrence.authorized, commerce.recurrence.cancelled, commerce.recurrence.cycle.accepted, commerce.recurrence.cycle.announced_late, commerce.recurrence.cycle.awaiting_instruction, commerce.recurrence.cycle.cancelled, commerce.recurrence.cycle.expired, commerce.recurrence.cycle.instruction_blocked, commerce.recurrence.cycle.instruction_missing, commerce.recurrence.cycle.instruction_refused, commerce.recurrence.cycle.paid, commerce.recurrence.cycle.queued_instruction_expired, commerce.recurrence.cycle.rejected, commerce.recurrence.cycle.scheduled, commerce.recurrence.cycle.settled_by_held_credit, commerce.recurrence.denied, commerce.recurrence.requested, commerce.recurrence.settlement_held, commerce.recurrence.settlement_hold_overdue, commerce.recurrence.settlement_hold_resolved, commerce.recurrence.settlement_possible_double_credit, commerce.rinne.observed, commerce.spend.failed, commerce.spend.settled, commerce.ted_in.succeeded, dda.boleto.registered, dda.subscription.activated, dda.subscription.failed, gate.paywall.charged, mandate.binding_declined, mandate.binding_pending, mandate.binding_restored, oauth.consent_denied, oauth.grant_created, oauth.grant_replaced, oauth.grant_revoked, payable.batch.completed, payable.batch.item_executed, payable.batch.item_refused, payable.rejected, project.archived, project.unarchived, proxy_call.failed, proxy_call.succeeded, sandbox.provisioning.account_bound, sandbox.provisioning.initial_credit, sandbox.provisioning.pix_key_registered, sandbox.provisioning.resumed, session.closed, space_credential_revocation.requested, spaces_consent.accepted, spaces_customer_account.resumed, spaces_customer_account.suspended, system.health.degraded, system.health.recovered, tool_call.failed, tool_call.succeeded, trigger.delivery.failed, trigger.paused_automatically, trigger.test_fire, user.signed_up, wallet.balance.below, whatsapp.daily_cap.changed, whatsapp.pin_threshold.changed. */
                         event: string;
                         server_id?: string;
                         /**
@@ -3614,7 +3614,7 @@ export interface paths {
          * Account balances, per currency
          * @description The sum of the balance caches of every non-closed wallet in the caller's project, one row per currency. `held_minor` is `balance_minor − available_minor`, the money open holds reserve. `open_holds` counts HOLD entries that no release or debit settles yet, paired by `metadata.hold_ref`, by `withdrawal_id` for owner withdrawals, or by `attempt_id` — the same pairing the hold sweeper uses.
          *
-         *     `currencies` is the ACCOUNT's money (`account`): every wallet in Live and where the own Test account rule does not apply; that account's wallet for a Test project with its own bound account; none (an empty list, never a zero) for a Test project the rule reaches with no account yet. The simulator's residue there is `simulator_legacy`, apart, with its totals.
+         *     `currencies` is the ACCOUNT's money (`account`): the holder wallet of the project's PROVEN account binding, the same rule in Test and in Live (project-account.ts): the project setting `account_binding_id` when set; else the one proven own holder (the org-held binding carrying the org's recorded CNPJ, or the account the provisioning run opened for the project); else, in an org not declared PJ, the one proven person (verified identity, or a customer account the provisioning opened). No proven account: `currencies` is empty (never a zero) and `account.refusal` says why (`account_not_bound`, `account_not_proven`, `account_ambiguous` with the candidates, `account_designation_invalid`). `project_total` is the sum of every wallet of the project, never the account's balance; `wallets` lists each wallet with its id, kind, origin and balances; `usdc_accounts` lists every USDC wallet. In a Test project the wallets outside the account are also `simulator_legacy`.
          *
          *     Scoped to the organization AND the project: another project's wallets are in no sum.
          */
@@ -3635,7 +3635,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             project_id: string;
-                            /** @description Managed USDC addresses for the wallets included in this account's balance; absent on older APIs. */
+                            /** @description Managed USDC addresses of EVERY wallet of the project that has one, the account's or not (each names its wallet); absent on older APIs. */
                             usdc_accounts?: {
                                 wallet_id: string;
                                 display_name?: string;
@@ -3673,23 +3673,25 @@ export interface paths {
                                     origin: "confirmed_transfers" | "legacy";
                                 };
                             }[];
-                            /** @description The account's money only. Empty when `account.exists` is false (a Test project with no own account yet): the simulator's residue is never presented as the account's balance, nor as a zero one; it is in `simulator_legacy`. */
+                            /** @description The account's money only. Empty when `account.exists` is false (no proven account: none bound, none proven, two candidates, or a designation naming none): the project's wallets are never summed and presented as the account; their sum is `project_total`, and each is in `wallets`. */
                             currencies: {
                                 currency: string;
-                                /** @description Σ wallet_balances.balance_minor over the ACCOUNT's non-closed wallets: every wallet of the project in Live and where `account.applies` is false; for a Test project with its own bound account, that account's wallet only. */
+                                /** @description wallet_balances.balance_minor of the ACCOUNT's wallet: the holder wallet of the project's proven account binding (project-account.ts), the same in Test and in Live. Never the sum of the project's wallets (that is `project_total`). */
                                 balance_minor: string;
                                 /** @description Σ wallet_balances.available_minor over the same wallets. */
                                 available_minor: string;
                                 /** @description balance − available: money reserved by open holds. */
                                 held_minor: string;
+                                /** @description The same figure as `held_minor` (balance − available), under the name the wallet reads use. */
+                                reserved_minor: string;
                                 /** @description HOLD entries no release or debit settles yet. */
                                 open_holds: number;
                             }[];
                             /** @description Which money `currencies` is (Fabiano 21/10, 02/11): the same cut as the ledger's running balance and the statement document. */
                             account: {
-                                /** @description The own Test account rule reaches this project: Test, the switch reaching its org, not a proof project. */
+                                /** @description The account rule reaches this project. Always true since 27/11/2026: one rule, Test and Live. */
                                 applies: boolean;
-                                /** @description There is an account whose money `currencies` shows. False only where the rule applies and no account is bound yet. */
+                                /** @description There is a proven account whose money `currencies` shows. False when there is none, with `refusal` saying why. */
                                 exists: boolean;
                                 /** @description The wallets `currencies` sums: the source of this figure. Another answer naming one of these wallets (the Shop chat's `wallet_id`) reads the same money; one naming another wallet reads another source, never to be added to this one. */
                                 wallet_ids: string[];
@@ -3697,6 +3699,50 @@ export interface paths {
                                 consumer_id: string | null;
                                 /** @description With its own bound account: that account's funding source. Null otherwise. */
                                 funding_source_id: string | null;
+                                /** @description The proven account binding the account is (project-account.ts): its holder, kind and the record that proves it. */
+                                binding?: {
+                                    binding_id: string;
+                                    consumer_id: string;
+                                    /** @enum {string} */
+                                    holder: "org" | "consumer";
+                                    /** @enum {string} */
+                                    kind: "project_holder" | "person";
+                                    /** @enum {string} */
+                                    proof: "org_record" | "org_pf_holder_record" | "org_pj_holder_record" | "provisioning_run" | "customer_provisioning_run" | "verified_identity" | "holder_read";
+                                    /** @description Named by the project setting `account_binding_id`. */
+                                    designated: boolean;
+                                } | null;
+                                /** @description Why there is no account. `account_ambiguous` lists the candidates; it is lifted only by naming one in the project setting `account_binding_id`. Never resolved by a guess. */
+                                refusal?: {
+                                    /** @enum {string} */
+                                    code: "account_not_bound" | "account_not_proven" | "account_ambiguous" | "account_designation_invalid";
+                                    reason: string;
+                                    candidates: {
+                                        binding_id: string;
+                                        consumer_id: string;
+                                        /** @enum {string} */
+                                        holder: "org" | "consumer";
+                                        /** @enum {string} */
+                                        kind: "project_holder" | "person" | "unproven";
+                                        /** @enum {string|null} */
+                                        proof: "org_record" | "org_pf_holder_record" | "org_pj_holder_record" | "provisioning_run" | "customer_provisioning_run" | "verified_identity" | "holder_read" | null;
+                                    }[];
+                                } | null;
+                                /** @description ALWAYS present: every open, PROVEN binding of the project, whether or not an account stands, i.e. what `PATCH /v1/projects/{id}/settings` accepts as `account_binding_id` (anything else is refused 409 `account_designation_invalid`; an empty value or a reset clears the designation). Ids, holder, kind and proof only: never a document or an account number. */
+                                candidates?: {
+                                    binding_id: string;
+                                    consumer_id: string;
+                                    /** @enum {string} */
+                                    holder: "org" | "consumer";
+                                    /** @enum {string} */
+                                    kind: "project_holder" | "person";
+                                    /** @enum {string} */
+                                    proof: "org_record" | "org_pf_holder_record" | "org_pj_holder_record" | "provisioning_run" | "customer_provisioning_run" | "verified_identity" | "holder_read";
+                                    /** @description This binding is the one the project setting `account_binding_id` names. */
+                                    designated: boolean;
+                                }[];
+                                /** @description Live only (absent in Test): the wallet of the project's own Live account, the one GET /v1/wallets/{id}/receive?currency=BRL answers the account's Pix key and bank details on and money sent to the account is credited to: its consumer's active `directed-pay` wallet (for a PJ the org-holder `csm_org_<project>`; a PF's own account is a consumer's). Null when the project has no own Live account with an active source, no such wallet, or more than one. */
+                                receive_wallet_id?: string | null;
                             };
                             /** @description Where the rule applies: the project's other wallets (the simulator's residue, its legacy test funding among it), per currency, apart from the account's. Detail to consult, never available money of the account. Null where the rule does not apply or there is none. No entry is changed. */
                             simulator_legacy: {
@@ -3711,6 +3757,32 @@ export interface paths {
                                     held_minor: string;
                                 }[];
                             } | null;
+                            /** @description Σ over EVERY non-closed wallet of the project, per currency: the project's total, never the account's balance. */
+                            project_total?: {
+                                currency: string;
+                                balance_minor: string;
+                                available_minor: string;
+                                reserved_minor: string;
+                            }[];
+                            /** @description Every non-closed wallet of the project, each with its own id, kind, origin and balances, apart from the account's. */
+                            wallets?: {
+                                wallet_id: string;
+                                display_name: string;
+                                /** @description wallets.metadata.kind: `directed-pay`, `account` (Adicionar fundos), or another. */
+                                kind: string | null;
+                                consumer_id: string | null;
+                                /**
+                                 * @description `account`: the project's account. `customer`: a holder's directed-pay wallet that is not the account. `test_balance`: the Adicionar fundos wallet (no bank account behind it). `agent`: an agent's wallet (x402, USDC). `project`: any other.
+                                 * @enum {string}
+                                 */
+                                origin: "account" | "customer" | "test_balance" | "agent" | "project";
+                                balances: {
+                                    currency: string;
+                                    balance_minor: string;
+                                    available_minor: string;
+                                    reserved_minor: string;
+                                }[];
+                            }[];
                             /** Format: date-time */
                             as_of: string;
                         };
@@ -11425,658 +11497,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/cards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List issued cards
-         * @description The cards issued in this project, most recent first.
-         *
-         *     This listing carries CARDS, not mint flows: a `POST` that stopped at `202` waiting for KYC does not appear here until it becomes a card. To follow that flow, read the `flow_id` the issuance returned.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Filters to one consumer's cards. */
-                    consumer_id?: string;
-                    /** @description 1 to 200; the default is 50. */
-                    limit?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            cards: {
-                                /** @description CodeSpar's own id for the card row. This is what `/v1/cards/{id}` resolves. */
-                                id: string;
-                                /**
-                                 * @description Closed from two sides: `IssuerId` in `@codespar-enterprise/issuer` and `CHECK (issuer IN ('pomelo', 'bridge'))` on `issuer_cards` (migration 0118).
-                                 * @enum {string}
-                                 */
-                                issuer: "pomelo" | "bridge";
-                                /** @description The issuer's own identifier for the card, as it was returned to us. */
-                                card_id: string;
-                                /** @description The last four digits. No other card-number material exists on this surface. */
-                                last4: string;
-                                /**
-                                 * @description `CHECK (network IN ('visa', 'mastercard'))`, migration 0118.
-                                 * @enum {string}
-                                 */
-                                network: "visa" | "mastercard";
-                                /**
-                                 * @description `IssuerCardStatus`, and `CHECK (status IN ('active', 'blocked', 'canceled'))` in 0118.
-                                 * @enum {string}
-                                 */
-                                status: "active" | "blocked" | "canceled";
-                                /** @description The card's token in the cardholder-data environment. Null until ingest lands, which is its own step after the card exists, so a freshly issued card can be readable here with no token yet. */
-                                token_id: string | null;
-                                /**
-                                 * @description Whether the cardholder-data environment holds this card's PAN. `ingested`: it does, and `token_id` names the token. `not_configured`: this deployment has no CDE, the PAN was never asked for, and no retry of the Idempotency-Key changes that — a deployment posture, not a caller fault. `not_ingested`: a CDE exists and the card has no token; on a mint that is the 502 `issuer_ingest_failed` retry contract, on a read it is a card whose ingest has not landed.
-                                 * @enum {string}
-                                 */
-                                cde: "ingested" | "not_ingested" | "not_configured";
-                                /** Format: date-time */
-                                created_at: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The query did not match the schema. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "invalid_query";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Issue a card under a signed mandate
-         * @description Issues a card for an agent, under a signed mandate.
-         *
-         *     **Three success outcomes, and the status separates them.** `201` is the issuance that finished now. `202` is the issuer asking for KYC on the holder before issuing: the flow stays `pending`, and `kyc_url` is where to send the person. `200` is a REPLAY: the same `Idempotency-Key` arriving again on a flow that already finished, returning what it produced instead of issuing a second card.
-         *
-         *     **Repeating is safe and it is the recovery path.** A `502 issuer_ingest_failed` means the card EXISTS and only the ingest into the data environment failed: repeating with the SAME key reuses the token, and sending a new key would issue a second card. The body of that refusal already carries the issued card.
-         *
-         *     **A repeated key with a different body is `409`**, not a new issuance: the request fingerprint is derived from the holder and compared, and it survives the redaction of the holder's data, so the divergence is caught much later.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Keys the mint flow. When absent, the server mints one, and the call then stops being repeatable, because there is no key to repeat. */
-                    "Idempotency-Key"?: string;
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @description ISO 3166-1 alpha-2, uppercase. Decides the issuing corridor. */
-                        country: string;
-                        /** @description ISO 4217, uppercase. */
-                        currency: string;
-                        holder: {
-                            full_name: string;
-                            /** Format: email */
-                            email: string;
-                            /** @description `YYYY-MM-DD`. */
-                            birthdate: string;
-                            document: {
-                                type: string;
-                                value: string;
-                                /** @description ISO 3166-1 alpha-2, uppercase. */
-                                issuing_country: string;
-                            };
-                            address: {
-                                line1: string;
-                                line2?: string;
-                                /** @description Required by some corridors (Pomelo BR); optional in the schema. */
-                                street_number?: string;
-                                neighborhood?: string;
-                                city: string;
-                                state?: string;
-                                postal_code: string;
-                                /** @description Where the corridor requires it and it differs from `city`: in Pomelo BR, the IBGE code. */
-                                municipality?: string;
-                                /** @description ISO 3166-1 alpha-2, uppercase. */
-                                country: string;
-                            };
-                            /** @description E.164, with the `+`. */
-                            phone?: string;
-                        };
-                        /** @description REQUIRED on every rail, with no exception by issuer. The card is an agent's spending instrument and the mandate is the consumer's signed authorization for it. Issuing with no mandate produced, on Bridge, a card with no limit and no category on a rail that never declines; and on Pomelo, a card the authorizer has no link to at all at spend time. */
-                        mandate_id: string;
-                        metadata?: {
-                            [key: string]: string;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            state: "issued";
-                            flow_id: string;
-                            card: {
-                                /** @description CodeSpar's own id for the card row. This is what `/v1/cards/{id}` resolves. */
-                                id: string;
-                                /**
-                                 * @description Closed from two sides: `IssuerId` in `@codespar-enterprise/issuer` and `CHECK (issuer IN ('pomelo', 'bridge'))` on `issuer_cards` (migration 0118).
-                                 * @enum {string}
-                                 */
-                                issuer: "pomelo" | "bridge";
-                                /** @description The issuer's own identifier for the card, as it was returned to us. */
-                                card_id: string;
-                                /** @description The last four digits. No other card-number material exists on this surface. */
-                                last4: string;
-                                /**
-                                 * @description `CHECK (network IN ('visa', 'mastercard'))`, migration 0118.
-                                 * @enum {string}
-                                 */
-                                network: "visa" | "mastercard";
-                                /**
-                                 * @description `IssuerCardStatus`, and `CHECK (status IN ('active', 'blocked', 'canceled'))` in 0118.
-                                 * @enum {string}
-                                 */
-                                status: "active" | "blocked" | "canceled";
-                                /** @description The card's token in the cardholder-data environment. Null until ingest lands, which is its own step after the card exists, so a freshly issued card can be readable here with no token yet. */
-                                token_id: string | null;
-                                /**
-                                 * @description Whether the cardholder-data environment holds this card's PAN. `ingested`: it does, and `token_id` names the token. `not_configured`: this deployment has no CDE, the PAN was never asked for, and no retry of the Idempotency-Key changes that — a deployment posture, not a caller fault. `not_ingested`: a CDE exists and the card has no token; on a mint that is the 502 `issuer_ingest_failed` retry contract, on a read it is a card whose ingest has not landed.
-                                 * @enum {string}
-                                 */
-                                cde: "ingested" | "not_ingested" | "not_configured";
-                                /** Format: date-time */
-                                created_at: string;
-                            };
-                        } | {
-                            /** @description `imf_` prefixed. The row it names is keyed by the mint call's `Idempotency-Key`, or by a server-minted one when that header was absent. */
-                            flow_id: string;
-                            /**
-                             * @description `MintFlowState`, and `CHECK (state IN ('pending', 'issued', 'revoked', 'failed'))` in 0118.
-                             * @enum {string}
-                             */
-                            state: "pending" | "issued" | "revoked" | "failed";
-                            /** @enum {string} */
-                            issuer: "pomelo" | "bridge";
-                            /** @description Why the flow is parked, when it is parked. Null otherwise. */
-                            reason: string | null;
-                            /** @description Where the holder finishes identity verification, when the issuer asked for one. Null otherwise. */
-                            kyc_url: string | null;
-                            /** Format: date-time */
-                            created_at: string;
-                            /** @description PRESENT ONLY when `state` is `issued` AND the flow already points at a card row. In every other case the key is absent rather than null. Null inside that case means the card row did not resolve under this org and project. */
-                            card?: {
-                                /** @description CodeSpar's own id for the card row. This is what `/v1/cards/{id}` resolves. */
-                                id: string;
-                                /**
-                                 * @description Closed from two sides: `IssuerId` in `@codespar-enterprise/issuer` and `CHECK (issuer IN ('pomelo', 'bridge'))` on `issuer_cards` (migration 0118).
-                                 * @enum {string}
-                                 */
-                                issuer: "pomelo" | "bridge";
-                                /** @description The issuer's own identifier for the card, as it was returned to us. */
-                                card_id: string;
-                                /** @description The last four digits. No other card-number material exists on this surface. */
-                                last4: string;
-                                /**
-                                 * @description `CHECK (network IN ('visa', 'mastercard'))`, migration 0118.
-                                 * @enum {string}
-                                 */
-                                network: "visa" | "mastercard";
-                                /**
-                                 * @description `IssuerCardStatus`, and `CHECK (status IN ('active', 'blocked', 'canceled'))` in 0118.
-                                 * @enum {string}
-                                 */
-                                status: "active" | "blocked" | "canceled";
-                                /** @description The card's token in the cardholder-data environment. Null until ingest lands, which is its own step after the card exists, so a freshly issued card can be readable here with no token yet. */
-                                token_id: string | null;
-                                /**
-                                 * @description Whether the cardholder-data environment holds this card's PAN. `ingested`: it does, and `token_id` names the token. `not_configured`: this deployment has no CDE, the PAN was never asked for, and no retry of the Idempotency-Key changes that — a deployment posture, not a caller fault. `not_ingested`: a CDE exists and the card has no token; on a mint that is the 502 `issuer_ingest_failed` retry contract, on a read it is a card whose ingest has not landed.
-                                 * @enum {string}
-                                 */
-                                cde: "ingested" | "not_ingested" | "not_configured";
-                                /** Format: date-time */
-                                created_at: string;
-                            } | null;
-                        };
-                    };
-                };
-                /** @description OK */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            state: "issued";
-                            flow_id: string;
-                            card: {
-                                /** @description CodeSpar's own id for the card row. This is what `/v1/cards/{id}` resolves. */
-                                id: string;
-                                /**
-                                 * @description Closed from two sides: `IssuerId` in `@codespar-enterprise/issuer` and `CHECK (issuer IN ('pomelo', 'bridge'))` on `issuer_cards` (migration 0118).
-                                 * @enum {string}
-                                 */
-                                issuer: "pomelo" | "bridge";
-                                /** @description The issuer's own identifier for the card, as it was returned to us. */
-                                card_id: string;
-                                /** @description The last four digits. No other card-number material exists on this surface. */
-                                last4: string;
-                                /**
-                                 * @description `CHECK (network IN ('visa', 'mastercard'))`, migration 0118.
-                                 * @enum {string}
-                                 */
-                                network: "visa" | "mastercard";
-                                /**
-                                 * @description `IssuerCardStatus`, and `CHECK (status IN ('active', 'blocked', 'canceled'))` in 0118.
-                                 * @enum {string}
-                                 */
-                                status: "active" | "blocked" | "canceled";
-                                /** @description The card's token in the cardholder-data environment. Null until ingest lands, which is its own step after the card exists, so a freshly issued card can be readable here with no token yet. */
-                                token_id: string | null;
-                                /**
-                                 * @description Whether the cardholder-data environment holds this card's PAN. `ingested`: it does, and `token_id` names the token. `not_configured`: this deployment has no CDE, the PAN was never asked for, and no retry of the Idempotency-Key changes that — a deployment posture, not a caller fault. `not_ingested`: a CDE exists and the card has no token; on a mint that is the 502 `issuer_ingest_failed` retry contract, on a read it is a card whose ingest has not landed.
-                                 * @enum {string}
-                                 */
-                                cde: "ingested" | "not_ingested" | "not_configured";
-                                /** Format: date-time */
-                                created_at: string;
-                            };
-                        };
-                    };
-                };
-                /** @description OK */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @description `imf_` prefixed. The row it names is keyed by the mint call's `Idempotency-Key`, or by a server-minted one when that header was absent. */
-                            flow_id: string;
-                            /**
-                             * @description `MintFlowState`, and `CHECK (state IN ('pending', 'issued', 'revoked', 'failed'))` in 0118.
-                             * @enum {string}
-                             */
-                            state: "pending" | "issued" | "revoked" | "failed";
-                            /** @enum {string} */
-                            issuer: "pomelo" | "bridge";
-                            /** @description Why the flow is parked, when it is parked. Null otherwise. */
-                            reason: string | null;
-                            /** @description Where the holder finishes identity verification, when the issuer asked for one. Null otherwise. */
-                            kyc_url: string | null;
-                            /** Format: date-time */
-                            created_at: string;
-                            /** @description PRESENT ONLY when `state` is `issued` AND the flow already points at a card row. In every other case the key is absent rather than null. Null inside that case means the card row did not resolve under this org and project. */
-                            card?: {
-                                /** @description CodeSpar's own id for the card row. This is what `/v1/cards/{id}` resolves. */
-                                id: string;
-                                /**
-                                 * @description Closed from two sides: `IssuerId` in `@codespar-enterprise/issuer` and `CHECK (issuer IN ('pomelo', 'bridge'))` on `issuer_cards` (migration 0118).
-                                 * @enum {string}
-                                 */
-                                issuer: "pomelo" | "bridge";
-                                /** @description The issuer's own identifier for the card, as it was returned to us. */
-                                card_id: string;
-                                /** @description The last four digits. No other card-number material exists on this surface. */
-                                last4: string;
-                                /**
-                                 * @description `CHECK (network IN ('visa', 'mastercard'))`, migration 0118.
-                                 * @enum {string}
-                                 */
-                                network: "visa" | "mastercard";
-                                /**
-                                 * @description `IssuerCardStatus`, and `CHECK (status IN ('active', 'blocked', 'canceled'))` in 0118.
-                                 * @enum {string}
-                                 */
-                                status: "active" | "blocked" | "canceled";
-                                /** @description The card's token in the cardholder-data environment. Null until ingest lands, which is its own step after the card exists, so a freshly issued card can be readable here with no token yet. */
-                                token_id: string | null;
-                                /**
-                                 * @description Whether the cardholder-data environment holds this card's PAN. `ingested`: it does, and `token_id` names the token. `not_configured`: this deployment has no CDE, the PAN was never asked for, and no retry of the Idempotency-Key changes that — a deployment posture, not a caller fault. `not_ingested`: a CDE exists and the card has no token; on a mint that is the 502 `issuer_ingest_failed` retry contract, on a read it is a card whose ingest has not landed.
-                                 * @enum {string}
-                                 */
-                                cde: "ingested" | "not_ingested" | "not_configured";
-                                /** Format: date-time */
-                                created_at: string;
-                            } | null;
-                        };
-                    };
-                };
-                /** @description The body did not match the schema, the country/currency pair has no corridor, the holder was rejected by the issuer, or the controls requested do not exist on this rail. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "invalid_body" | "issuer_corridor_unsupported" | "invalid_holder" | "issuer_controls_unsupported";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-                /** @description The key and the issuer's environment do not match. A test key does not issue a real card, and a live key does not issue on the staging issuer. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "stage_issuer_live_key" | "live_issuer_test_key";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-                /** @description The named mandate does not exist in this organization. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "mandate_not_found";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-                /** @description The `Idempotency-Key` was already used with a different body, or it belongs to a request made before a `VAULT_MASTER_KEY` rotation and can no longer be matched to its body (retry with a new key), or the mandate is not active. `details` carries the mandate's state in the last case. */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "idempotency_key_conflict" | "mandate_not_active";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-                /** @description Invariant break: the flow is recorded as issued and there is no readable card row behind it. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "issuer_card_unknown";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-                /** @description The issuer refused or failed the issuance; or the card was issued and the ingest into the data environment failed. In the second case the card EXISTS and comes in `details.card`; repeat with the SAME key. */
-                502: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "issuer_mint_failed" | "issuer_ingest_failed";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-                /** @description The issuer's credentials could not be read from the vault. */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "vault_unavailable";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/cards/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read an issued card, or the mint flow that is producing one
-         * @description ONE PATH, TWO RESOURCES, chosen by the id's prefix. An id beginning `imf_` is a MINT FLOW and the response is the flow. Anything else is looked up as a card row and the response is the card. There is no query parameter and no header that changes this: the prefix is the whole dispatch, so a client has to be ready for both bodies on one operation.
-         *
-         *     A flow that reached `issued` and already points at a card row answers with the flow PLUS a `card` key. No other flow state carries that key at all. So the polling loop after a mint is: read the flow id, and when `state` is `issued`, read `card`.
-         *
-         *     SCOPING. Both lookups carry the caller's org and project in the WHERE clause. A card or flow belonging to a sibling project of the same org is indistinguishable from one that was never created: both are 404, with the same code.
-         *
-         *     NO CARD-NUMBER MATERIAL crosses this surface. `last4` and, once ingest lands, `token_id` are what a card exposes; the number itself lives only in the cardholder-data environment and is never part of this response.
-         *
-         *     The canonical path. `GET /v1/issuer/cards/{id}` is the same handler at the path that shipped first, kept for two releases and not described in this document.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description A card row id, or an `imf_` prefixed mint flow id. The prefix selects which. */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @description CodeSpar's own id for the card row. This is what `/v1/cards/{id}` resolves. */
-                            id: string;
-                            /**
-                             * @description Closed from two sides: `IssuerId` in `@codespar-enterprise/issuer` and `CHECK (issuer IN ('pomelo', 'bridge'))` on `issuer_cards` (migration 0118).
-                             * @enum {string}
-                             */
-                            issuer: "pomelo" | "bridge";
-                            /** @description The issuer's own identifier for the card, as it was returned to us. */
-                            card_id: string;
-                            /** @description The last four digits. No other card-number material exists on this surface. */
-                            last4: string;
-                            /**
-                             * @description `CHECK (network IN ('visa', 'mastercard'))`, migration 0118.
-                             * @enum {string}
-                             */
-                            network: "visa" | "mastercard";
-                            /**
-                             * @description `IssuerCardStatus`, and `CHECK (status IN ('active', 'blocked', 'canceled'))` in 0118.
-                             * @enum {string}
-                             */
-                            status: "active" | "blocked" | "canceled";
-                            /** @description The card's token in the cardholder-data environment. Null until ingest lands, which is its own step after the card exists, so a freshly issued card can be readable here with no token yet. */
-                            token_id: string | null;
-                            /**
-                             * @description Whether the cardholder-data environment holds this card's PAN. `ingested`: it does, and `token_id` names the token. `not_configured`: this deployment has no CDE, the PAN was never asked for, and no retry of the Idempotency-Key changes that — a deployment posture, not a caller fault. `not_ingested`: a CDE exists and the card has no token; on a mint that is the 502 `issuer_ingest_failed` retry contract, on a read it is a card whose ingest has not landed.
-                             * @enum {string}
-                             */
-                            cde: "ingested" | "not_ingested" | "not_configured";
-                            /** Format: date-time */
-                            created_at: string;
-                        } | {
-                            /** @description `imf_` prefixed. The row it names is keyed by the mint call's `Idempotency-Key`, or by a server-minted one when that header was absent. */
-                            flow_id: string;
-                            /**
-                             * @description `MintFlowState`, and `CHECK (state IN ('pending', 'issued', 'revoked', 'failed'))` in 0118.
-                             * @enum {string}
-                             */
-                            state: "pending" | "issued" | "revoked" | "failed";
-                            /** @enum {string} */
-                            issuer: "pomelo" | "bridge";
-                            /** @description Why the flow is parked, when it is parked. Null otherwise. */
-                            reason: string | null;
-                            /** @description Where the holder finishes identity verification, when the issuer asked for one. Null otherwise. */
-                            kyc_url: string | null;
-                            /** Format: date-time */
-                            created_at: string;
-                            /** @description PRESENT ONLY when `state` is `issued` AND the flow already points at a card row. In every other case the key is absent rather than null. Null inside that case means the card row did not resolve under this org and project. */
-                            card?: {
-                                /** @description CodeSpar's own id for the card row. This is what `/v1/cards/{id}` resolves. */
-                                id: string;
-                                /**
-                                 * @description Closed from two sides: `IssuerId` in `@codespar-enterprise/issuer` and `CHECK (issuer IN ('pomelo', 'bridge'))` on `issuer_cards` (migration 0118).
-                                 * @enum {string}
-                                 */
-                                issuer: "pomelo" | "bridge";
-                                /** @description The issuer's own identifier for the card, as it was returned to us. */
-                                card_id: string;
-                                /** @description The last four digits. No other card-number material exists on this surface. */
-                                last4: string;
-                                /**
-                                 * @description `CHECK (network IN ('visa', 'mastercard'))`, migration 0118.
-                                 * @enum {string}
-                                 */
-                                network: "visa" | "mastercard";
-                                /**
-                                 * @description `IssuerCardStatus`, and `CHECK (status IN ('active', 'blocked', 'canceled'))` in 0118.
-                                 * @enum {string}
-                                 */
-                                status: "active" | "blocked" | "canceled";
-                                /** @description The card's token in the cardholder-data environment. Null until ingest lands, which is its own step after the card exists, so a freshly issued card can be readable here with no token yet. */
-                                token_id: string | null;
-                                /**
-                                 * @description Whether the cardholder-data environment holds this card's PAN. `ingested`: it does, and `token_id` names the token. `not_configured`: this deployment has no CDE, the PAN was never asked for, and no retry of the Idempotency-Key changes that — a deployment posture, not a caller fault. `not_ingested`: a CDE exists and the card has no token; on a mint that is the 502 `issuer_ingest_failed` retry contract, on a read it is a card whose ingest has not landed.
-                                 * @enum {string}
-                                 */
-                                cde: "ingested" | "not_ingested" | "not_configured";
-                                /** Format: date-time */
-                                created_at: string;
-                            } | null;
-                        };
-                    };
-                };
-                /** @description `issuer_card_unknown` for both misses, with different messages: `mint flow not found` for an `imf_` id and `issuer card not found` otherwise. One code, so a client cannot tell a wrong id from another project's id by reading the code. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "issuer_card_unknown";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/counterparties/{id}": {
         parameters: {
             query?: never;
@@ -12580,6 +12000,1973 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the project's cards, both issuers
+         * @description The project's Pomelo and Rain cards, most recent first, as card views. Requires `cards:read`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    issuer?: "pomelo" | "rain";
+                    mandate_id?: string;
+                    consumer_id?: string;
+                    /** @description 1 to 200; the default is 50. */
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            cards: {
+                                /** @description `icrd_…` for a Pomelo card, `rcrd_<rain card id>` for a Rain card. The issuer is the record's, never the request's. */
+                                id: string;
+                                /** @enum {string} */
+                                issuer: "pomelo" | "rain";
+                                /** @enum {string} */
+                                program: "pomelo_brl" | "rain_usd";
+                                /**
+                                 * @description The CARD currency. What a Rain card spends is in `funding` (the account's BRL wallet), never here.
+                                 * @enum {string}
+                                 */
+                                currency: "BRL" | "USD";
+                                /** @enum {string} */
+                                status: "pending" | "not_activated" | "active" | "blocked" | "canceled";
+                                /** @description The issuer's own status name (Pomelo ACTIVE/BLOCKED/DISABLED; Rain notActivated/active/locked/canceled). */
+                                issuer_status: string;
+                                last4: string | null;
+                                /** @enum {string|null} */
+                                network: "visa" | "mastercard" | null;
+                                mandate_id: string | null;
+                                consumer_id: string | null;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** @description What the program supports AND the card's state allows. Pomelo active: freeze, cancel; blocked: unfreeze, cancel; canceled: none. Rain active: freeze, cancel; blocked (Rain locked): unfreeze, cancel; not_activated: cancel; canceled: none. */
+                                available_actions: ("freeze" | "unfreeze" | "cancel")[];
+                                /** @description Rain cards: what the card spends, the account's CodeSpar BRL wallet (the consumer's for a PF holder, the project's account wallet for a PJ), priced in BRL at authorization. Never the settlement asset. */
+                                funding?: {
+                                    /** @enum {string} */
+                                    source: "wallet";
+                                    /** @enum {string} */
+                                    currency: "BRL";
+                                };
+                                /**
+                                 * @description Pomelo cards only: whether the card can be spent through CodeSpar's CDE. `ready`: tokenized. `pending`: the card exists but its tokenization did not complete; retry the same Idempotency-Key (or resume the request): the same card is answered and the tokenization is retried, never a new card. `not_configured`: this deployment has no CDE. Never a token value.
+                                 * @enum {string}
+                                 */
+                                payment_token?: "ready" | "pending" | "not_configured";
+                            }[];
+                        };
+                    };
+                };
+                /** @description The query did not match the schema. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_query";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Issue a card (pomelo_brl or rain_usd)
+         * @description Issues a card of the program chosen by `currency` (BRL -> `pomelo_brl`, USD -> `rain_usd`), or of `provider`'s program when given.
+         *
+         *     **For an API key or an OAuth token only**, holding `cards:issue`. Every call, a retry included, checks server-side: the mandate (this project's, the consumer's, active, unexpired, in the card currency), the key bound to the mandate, the holder approved by the issuer, the current terms accepted by the competent person, and an unrevoked authorization for automated issuance for (holder, program) granted in the dashboard.
+         *
+         *     **`Idempotency-Key` is required.** The first call binds the key to the program chosen then; a retry with the same key uses the RECORDED program even if the default or the availability changed, and never issues a second card. The same key with another body is `409 idempotency_key_conflict`.
+         *
+         *     **`202` is a person's action pending**, with a stable `pending_action`; nothing is ever accepted on a person's behalf. Repeat the same request after the action: it re-validates and resumes the SAME operation.
+         *
+         *     The Pomelo holder is built by the server from what the account already holds plus the holder's profile; what is missing is a 202 `complete_holder_profile` naming exactly the missing fields (`PUT /v1/cards/holder-profiles/{consumer_id}`), after which the SAME request resumes. An API caller MAY send `holder` for `pomelo_brl` instead; `rain_usd` refuses it (its holder is read from the Rain records). Live projects are refused (`card_issuer_unavailable`, reason `live_blocked`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Required. Binds the request to its program; a retry never issues twice. */
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        currency: string;
+                        provider?: string | null;
+                        mandate_id: string;
+                        consumer_id: string;
+                        holder_consumer_id?: string;
+                        holder?: {
+                            full_name: string;
+                            /** Format: email */
+                            email: string;
+                            birthdate: string;
+                            document: {
+                                type: string;
+                                value: string;
+                                issuing_country: string;
+                            };
+                            address: {
+                                line1: string;
+                                line2?: string;
+                                street_number?: string;
+                                neighborhood?: string;
+                                city: string;
+                                state?: string;
+                                postal_code: string;
+                                municipality?: string;
+                                country: string;
+                            };
+                            phone?: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            state: "issued";
+                            issue_request_id: string;
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            selection: {
+                                /**
+                                 * @description The `provider` the first call asked for; null when the program was chosen by currency.
+                                 * @enum {string|null}
+                                 */
+                                provider_requested: "pomelo" | "rain" | null;
+                                /** @enum {string} */
+                                chosen_by: "provider" | "currency";
+                            };
+                            mandate_id: string;
+                            consumer_id: string;
+                            card: {
+                                /** @description `icrd_…` for a Pomelo card, `rcrd_<rain card id>` for a Rain card. The issuer is the record's, never the request's. */
+                                id: string;
+                                /** @enum {string} */
+                                issuer: "pomelo" | "rain";
+                                /** @enum {string} */
+                                program: "pomelo_brl" | "rain_usd";
+                                /**
+                                 * @description The CARD currency. What a Rain card spends is in `funding` (the account's BRL wallet), never here.
+                                 * @enum {string}
+                                 */
+                                currency: "BRL" | "USD";
+                                /** @enum {string} */
+                                status: "pending" | "not_activated" | "active" | "blocked" | "canceled";
+                                /** @description The issuer's own status name (Pomelo ACTIVE/BLOCKED/DISABLED; Rain notActivated/active/locked/canceled). */
+                                issuer_status: string;
+                                last4: string | null;
+                                /** @enum {string|null} */
+                                network: "visa" | "mastercard" | null;
+                                mandate_id: string | null;
+                                consumer_id: string | null;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** @description What the program supports AND the card's state allows. Pomelo active: freeze, cancel; blocked: unfreeze, cancel; canceled: none. Rain active: freeze, cancel; blocked (Rain locked): unfreeze, cancel; not_activated: cancel; canceled: none. */
+                                available_actions: ("freeze" | "unfreeze" | "cancel")[];
+                                /** @description Rain cards: what the card spends, the account's CodeSpar BRL wallet (the consumer's for a PF holder, the project's account wallet for a PJ), priced in BRL at authorization. Never the settlement asset. */
+                                funding?: {
+                                    /** @enum {string} */
+                                    source: "wallet";
+                                    /** @enum {string} */
+                                    currency: "BRL";
+                                };
+                                /**
+                                 * @description Pomelo cards only: whether the card can be spent through CodeSpar's CDE. `ready`: tokenized. `pending`: the card exists but its tokenization did not complete; retry the same Idempotency-Key (or resume the request): the same card is answered and the tokenization is retried, never a new card. `not_configured`: this deployment has no CDE. Never a token value.
+                                 * @enum {string}
+                                 */
+                                payment_token?: "ready" | "pending" | "not_configured";
+                            };
+                            /** @description The automated issuance authorization in force when the issuer was called. */
+                            authorization_id: string | null;
+                            /** @description Whether that authorization still stands. An issued card is never undone; a revocation since is reported here. */
+                            authorization_active: boolean | null;
+                        };
+                    };
+                };
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            state: "issued";
+                            issue_request_id: string;
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            selection: {
+                                /**
+                                 * @description The `provider` the first call asked for; null when the program was chosen by currency.
+                                 * @enum {string|null}
+                                 */
+                                provider_requested: "pomelo" | "rain" | null;
+                                /** @enum {string} */
+                                chosen_by: "provider" | "currency";
+                            };
+                            mandate_id: string;
+                            consumer_id: string;
+                            card: {
+                                /** @description `icrd_…` for a Pomelo card, `rcrd_<rain card id>` for a Rain card. The issuer is the record's, never the request's. */
+                                id: string;
+                                /** @enum {string} */
+                                issuer: "pomelo" | "rain";
+                                /** @enum {string} */
+                                program: "pomelo_brl" | "rain_usd";
+                                /**
+                                 * @description The CARD currency. What a Rain card spends is in `funding` (the account's BRL wallet), never here.
+                                 * @enum {string}
+                                 */
+                                currency: "BRL" | "USD";
+                                /** @enum {string} */
+                                status: "pending" | "not_activated" | "active" | "blocked" | "canceled";
+                                /** @description The issuer's own status name (Pomelo ACTIVE/BLOCKED/DISABLED; Rain notActivated/active/locked/canceled). */
+                                issuer_status: string;
+                                last4: string | null;
+                                /** @enum {string|null} */
+                                network: "visa" | "mastercard" | null;
+                                mandate_id: string | null;
+                                consumer_id: string | null;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** @description What the program supports AND the card's state allows. Pomelo active: freeze, cancel; blocked: unfreeze, cancel; canceled: none. Rain active: freeze, cancel; blocked (Rain locked): unfreeze, cancel; not_activated: cancel; canceled: none. */
+                                available_actions: ("freeze" | "unfreeze" | "cancel")[];
+                                /** @description Rain cards: what the card spends, the account's CodeSpar BRL wallet (the consumer's for a PF holder, the project's account wallet for a PJ), priced in BRL at authorization. Never the settlement asset. */
+                                funding?: {
+                                    /** @enum {string} */
+                                    source: "wallet";
+                                    /** @enum {string} */
+                                    currency: "BRL";
+                                };
+                                /**
+                                 * @description Pomelo cards only: whether the card can be spent through CodeSpar's CDE. `ready`: tokenized. `pending`: the card exists but its tokenization did not complete; retry the same Idempotency-Key (or resume the request): the same card is answered and the tokenization is retried, never a new card. `not_configured`: this deployment has no CDE. Never a token value.
+                                 * @enum {string}
+                                 */
+                                payment_token?: "ready" | "pending" | "not_configured";
+                            };
+                            /** @description The automated issuance authorization in force when the issuer was called. */
+                            authorization_id: string | null;
+                            /** @description Whether that authorization still stands. An issued card is never undone; a revocation since is reported here. */
+                            authorization_active: boolean | null;
+                        };
+                    };
+                };
+                /** @description OK */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description A person must act; nothing was sent to the issuer for this request since the last answer.
+                             * @enum {string}
+                             */
+                            state: "pending_human";
+                            issue_request_id: string;
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            selection: {
+                                /**
+                                 * @description The `provider` the first call asked for; null when the program was chosen by currency.
+                                 * @enum {string|null}
+                                 */
+                                provider_requested: "pomelo" | "rain" | null;
+                                /** @enum {string} */
+                                chosen_by: "provider" | "currency";
+                            };
+                            mandate_id: string;
+                            consumer_id: string;
+                            pending_action: {
+                                /** @description Stable for the same issue request and kind. */
+                                id: string;
+                                /**
+                                 * @description `verify_company_representative` (pomelo_brl for a company, actor `company_signatory`): the legal representative of the company's approved onboarding completes their own onboarding (their CPF) in the dashboard, then the SAME request resumes.
+                                 * @enum {string}
+                                 */
+                                kind: "issuer_kyc" | "accept_terms" | "authorize_automated_issuance" | "bind_key_to_mandate" | "complete_holder_profile" | "verify_company_representative";
+                                /**
+                                 * @description `holder` acts for themselves (personal terms, KYC); `company_signatory` signs for the company (PJ) or the holder (PF) authorizes issuance; `org_admin` configures.
+                                 * @enum {string}
+                                 */
+                                actor: "holder" | "company_signatory" | "org_admin";
+                                /** @description Where the person acts: the issuer's KYC link, or the dashboard page of this issue request. Null when the deployment has no dashboard URL. */
+                                url: string | null;
+                                /** @description complete_holder_profile only: exactly the holder fields still missing. `document` means the account's onboarding (KYC) is not finished. */
+                                missing_fields?: ("document" | "full_name" | "email" | "birthdate" | "address.line1" | "address.city" | "address.postal_code")[];
+                            };
+                        } | {
+                            /**
+                             * @description `processing`: the issuer is being called. `uncertain`: a timeout or an ambiguous answer, the card MAY exist; a retry with the same key reconciles on the same issuer reference and never issues a second card.
+                             * @enum {string}
+                             */
+                            state: "processing" | "uncertain";
+                            issue_request_id: string;
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            selection: {
+                                /**
+                                 * @description The `provider` the first call asked for; null when the program was chosen by currency.
+                                 * @enum {string|null}
+                                 */
+                                provider_requested: "pomelo" | "rain" | null;
+                                /** @enum {string} */
+                                chosen_by: "provider" | "currency";
+                            };
+                            mandate_id: string;
+                            consumer_id: string;
+                            retry_after_seconds: number;
+                            note?: string;
+                            issuer_code?: string;
+                        };
+                    };
+                };
+                /** @description The body or the key is malformed. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_body" | "idempotency_key_required";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description No API key behind the request. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_connection_key_unknown";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The caller may not issue: a service caller, a key without `cards:issue`, an OAuth token whose consent key is not bound to the mandate and listed in its authorization, or a mandate paused, revoked or expired. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_issue_requires_api_key" | "card_scope_missing" | "card_oauth_not_bound" | "mandate_paused" | "mandate_revoked" | "mandate_expired";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description No mandate with that id in this project. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_mandate_not_found";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The key was used with another body; the request failed for good at the issuer; one card per mandate; the holder or the terms do not allow it; the program's card limit; or the issuer's attempt is still open (retry with the same key). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "idempotency_key_conflict" | "card_issue_request_failed" | "card_mandate_already_bound" | "card_holder_not_eligible" | "card_terms_policy_missing" | "card_limit_reached" | "card_issue_in_progress";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description No program for the currency/provider, the program is unavailable (`details.reason`, `details.available_programs`), the mandate cannot back the card, or the issuer refused the card. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_program_not_found" | "card_issuer_unavailable" | "card_mandate_not_eligible" | "card_issue_refused";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The issuer failed the request; repeat with the same key. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The issuer's lane or credentials could not be reached; nothing was issued. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_issuer_unavailable" | "vault_unavailable";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cards/programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The card programs and their availability in this project
+         * @description Each program with whether it can issue now in the caller's project and environment and, when not, why. Available = its Card issuing integration is connected (verified), the project is Test, the issuer is enabled and the account is eligible. Requires `cards:read`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description The account's market, derived server-side. Every account is BR today.
+                             * @enum {string}
+                             */
+                            market: "BR";
+                            programs: {
+                                /** @enum {string} */
+                                program: "pomelo_brl" | "rain_usd";
+                                /** @enum {string} */
+                                issuer: "pomelo" | "rain";
+                                /** @enum {string} */
+                                currency: "BRL" | "USD";
+                                available: boolean;
+                                /** @enum {string} */
+                                reason?: "not_configured" | "not_verified" | "verify_failed" | "live_blocked" | "account_not_eligible" | "issuer_disabled" | "issuer_not_supported" | "pomelo_pj_authority_source";
+                                operations: ("issue" | "get" | "list" | "freeze" | "unfreeze" | "cancel")[];
+                                /** @description What the program's cards spend: the account's CodeSpar BRL wallet (rain_usd), priced in BRL at authorization. */
+                                funding?: {
+                                    /** @enum {string} */
+                                    source: "wallet";
+                                    /** @enum {string} */
+                                    currency: "BRL";
+                                };
+                                /** @description How CodeSpar settles the program with the issuer, from its own treasury (rain_usd: USDC). A program fact: never what a card or its holder spends. */
+                                settlement?: {
+                                    /** @enum {string} */
+                                    asset: "USDC";
+                                    /** @enum {string} */
+                                    by: "codespar";
+                                };
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cards/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What is missing before a card can be issued
+         * @description Per program, each requirement of an issue and its status (`done`, `pending` with the actor who acts, `blocked` with the reason, `not_applicable`), optionally for one holder and mandate. Computed by the SAME function the issue runs, so this checklist and an issue's refusal never disagree. Read-only; a person session or an API key. Requires `cards:read`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The holder (for a company's pomelo_brl card, the company's consumer). */
+                    consumer_id?: string;
+                    /** @description The mandate the card would stand on; the authorization is bound to it. */
+                    mandate_id?: string;
+                    /** @description A company's pomelo_brl card: the person who would hold it, as their own consumer. */
+                    holder_consumer_id?: string;
+                    /** @description Default: `person` for a dashboard session, `automated` for an API key. */
+                    mode?: "automated" | "person";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description `automated`: an API key / OAuth issue. `person`: the competent person issuing in the dashboard, where bind_key_to_mandate and authorize_automated_issuance are not_applicable.
+                             * @enum {string}
+                             */
+                            mode: "automated" | "person";
+                            programs: {
+                                /** @enum {string} */
+                                program: "pomelo_brl" | "rain_usd";
+                                /** @enum {string} */
+                                issuer: "pomelo" | "rain";
+                                /** @enum {string} */
+                                currency: "BRL" | "USD";
+                                ready: boolean;
+                                requirements: {
+                                    /**
+                                     * @description Two items appear only for pomelo_brl on a company (PJ) account. `issuer_capability_pending`: blocked, actor `org_admin`, reason `pomelo_pj_authority_source`; no approved onboarding records who acts for the company at Pomelo (its legal representative), and nothing on the company's side unblocks it now (refusal `card_issuer_unavailable`, with the programs that are available). `verify_company_representative`: actor `company_signatory`; pending, reason `representative_onboarding_required`, until that recorded representative completes their own onboarding (their CPF) in the dashboard; done once a member is the representative.
+                                     * @enum {string}
+                                     */
+                                    kind: "environment" | "integration_connected" | "issuer_capability_pending" | "verify_company_representative" | "bind_key_to_mandate" | "complete_holder_profile" | "issuer_kyc" | "accept_terms" | "authorize_automated_issuance";
+                                    /** @enum {string} */
+                                    status: "done" | "pending" | "blocked" | "not_applicable";
+                                    /** @enum {string} */
+                                    actor: "holder" | "company_signatory" | "org_admin";
+                                    action_url?: string;
+                                    reason?: string;
+                                    /** @description The pending action of the open issue request on this mandate, when there is one. */
+                                    pending_action_id?: string;
+                                    /** @description complete_holder_profile: exactly the holder fields still missing. */
+                                    missing_fields?: string[];
+                                    /** @description authorize_automated_issuance, with a mandate asked: the mandate the authorization binds to. */
+                                    mandate_id?: string;
+                                    /** @description authorize_automated_issuance, with a mandate asked: the project's unrevoked API keys bound to it. */
+                                    bound_api_key_ids?: string[];
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description The query did not match the schema. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_query";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a card, or an issue request
+         * @description A card id answers the card view. An issue request id (`cir_…`) answers its state: the pending action, the issued card, or the failure. Another project's id is indistinguishable from one that does not exist. Requires `cards:read`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description A card id (`icrd_…`, `rcrd_…`); on GET, also an issue request id (`cir_…`). */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description `icrd_…` for a Pomelo card, `rcrd_<rain card id>` for a Rain card. The issuer is the record's, never the request's. */
+                            id: string;
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            /**
+                             * @description The CARD currency. What a Rain card spends is in `funding` (the account's BRL wallet), never here.
+                             * @enum {string}
+                             */
+                            currency: "BRL" | "USD";
+                            /** @enum {string} */
+                            status: "pending" | "not_activated" | "active" | "blocked" | "canceled";
+                            /** @description The issuer's own status name (Pomelo ACTIVE/BLOCKED/DISABLED; Rain notActivated/active/locked/canceled). */
+                            issuer_status: string;
+                            last4: string | null;
+                            /** @enum {string|null} */
+                            network: "visa" | "mastercard" | null;
+                            mandate_id: string | null;
+                            consumer_id: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** @description What the program supports AND the card's state allows. Pomelo active: freeze, cancel; blocked: unfreeze, cancel; canceled: none. Rain active: freeze, cancel; blocked (Rain locked): unfreeze, cancel; not_activated: cancel; canceled: none. */
+                            available_actions: ("freeze" | "unfreeze" | "cancel")[];
+                            /** @description Rain cards: what the card spends, the account's CodeSpar BRL wallet (the consumer's for a PF holder, the project's account wallet for a PJ), priced in BRL at authorization. Never the settlement asset. */
+                            funding?: {
+                                /** @enum {string} */
+                                source: "wallet";
+                                /** @enum {string} */
+                                currency: "BRL";
+                            };
+                            /**
+                             * @description Pomelo cards only: whether the card can be spent through CodeSpar's CDE. `ready`: tokenized. `pending`: the card exists but its tokenization did not complete; retry the same Idempotency-Key (or resume the request): the same card is answered and the tokenization is retried, never a new card. `not_configured`: this deployment has no CDE. Never a token value.
+                             * @enum {string}
+                             */
+                            payment_token?: "ready" | "pending" | "not_configured";
+                        } | {
+                            /**
+                             * @description A person must act; nothing was sent to the issuer for this request since the last answer.
+                             * @enum {string}
+                             */
+                            state: "pending_human";
+                            issue_request_id: string;
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            selection: {
+                                /**
+                                 * @description The `provider` the first call asked for; null when the program was chosen by currency.
+                                 * @enum {string|null}
+                                 */
+                                provider_requested: "pomelo" | "rain" | null;
+                                /** @enum {string} */
+                                chosen_by: "provider" | "currency";
+                            };
+                            mandate_id: string;
+                            consumer_id: string;
+                            pending_action: {
+                                /** @description Stable for the same issue request and kind. */
+                                id: string;
+                                /**
+                                 * @description `verify_company_representative` (pomelo_brl for a company, actor `company_signatory`): the legal representative of the company's approved onboarding completes their own onboarding (their CPF) in the dashboard, then the SAME request resumes.
+                                 * @enum {string}
+                                 */
+                                kind: "issuer_kyc" | "accept_terms" | "authorize_automated_issuance" | "bind_key_to_mandate" | "complete_holder_profile" | "verify_company_representative";
+                                /**
+                                 * @description `holder` acts for themselves (personal terms, KYC); `company_signatory` signs for the company (PJ) or the holder (PF) authorizes issuance; `org_admin` configures.
+                                 * @enum {string}
+                                 */
+                                actor: "holder" | "company_signatory" | "org_admin";
+                                /** @description Where the person acts: the issuer's KYC link, or the dashboard page of this issue request. Null when the deployment has no dashboard URL. */
+                                url: string | null;
+                                /** @description complete_holder_profile only: exactly the holder fields still missing. `document` means the account's onboarding (KYC) is not finished. */
+                                missing_fields?: ("document" | "full_name" | "email" | "birthdate" | "address.line1" | "address.city" | "address.postal_code")[];
+                            };
+                        } | {
+                            /**
+                             * @description `processing`: the issuer is being called. `uncertain`: a timeout or an ambiguous answer, the card MAY exist; a retry with the same key reconciles on the same issuer reference and never issues a second card.
+                             * @enum {string}
+                             */
+                            state: "processing" | "uncertain";
+                            issue_request_id: string;
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            selection: {
+                                /**
+                                 * @description The `provider` the first call asked for; null when the program was chosen by currency.
+                                 * @enum {string|null}
+                                 */
+                                provider_requested: "pomelo" | "rain" | null;
+                                /** @enum {string} */
+                                chosen_by: "provider" | "currency";
+                            };
+                            mandate_id: string;
+                            consumer_id: string;
+                            retry_after_seconds: number;
+                            note?: string;
+                            issuer_code?: string;
+                        } | {
+                            /** @enum {string} */
+                            state: "issued";
+                            issue_request_id: string;
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            selection: {
+                                /**
+                                 * @description The `provider` the first call asked for; null when the program was chosen by currency.
+                                 * @enum {string|null}
+                                 */
+                                provider_requested: "pomelo" | "rain" | null;
+                                /** @enum {string} */
+                                chosen_by: "provider" | "currency";
+                            };
+                            mandate_id: string;
+                            consumer_id: string;
+                            card: {
+                                /** @description `icrd_…` for a Pomelo card, `rcrd_<rain card id>` for a Rain card. The issuer is the record's, never the request's. */
+                                id: string;
+                                /** @enum {string} */
+                                issuer: "pomelo" | "rain";
+                                /** @enum {string} */
+                                program: "pomelo_brl" | "rain_usd";
+                                /**
+                                 * @description The CARD currency. What a Rain card spends is in `funding` (the account's BRL wallet), never here.
+                                 * @enum {string}
+                                 */
+                                currency: "BRL" | "USD";
+                                /** @enum {string} */
+                                status: "pending" | "not_activated" | "active" | "blocked" | "canceled";
+                                /** @description The issuer's own status name (Pomelo ACTIVE/BLOCKED/DISABLED; Rain notActivated/active/locked/canceled). */
+                                issuer_status: string;
+                                last4: string | null;
+                                /** @enum {string|null} */
+                                network: "visa" | "mastercard" | null;
+                                mandate_id: string | null;
+                                consumer_id: string | null;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** @description What the program supports AND the card's state allows. Pomelo active: freeze, cancel; blocked: unfreeze, cancel; canceled: none. Rain active: freeze, cancel; blocked (Rain locked): unfreeze, cancel; not_activated: cancel; canceled: none. */
+                                available_actions: ("freeze" | "unfreeze" | "cancel")[];
+                                /** @description Rain cards: what the card spends, the account's CodeSpar BRL wallet (the consumer's for a PF holder, the project's account wallet for a PJ), priced in BRL at authorization. Never the settlement asset. */
+                                funding?: {
+                                    /** @enum {string} */
+                                    source: "wallet";
+                                    /** @enum {string} */
+                                    currency: "BRL";
+                                };
+                                /**
+                                 * @description Pomelo cards only: whether the card can be spent through CodeSpar's CDE. `ready`: tokenized. `pending`: the card exists but its tokenization did not complete; retry the same Idempotency-Key (or resume the request): the same card is answered and the tokenization is retried, never a new card. `not_configured`: this deployment has no CDE. Never a token value.
+                                 * @enum {string}
+                                 */
+                                payment_token?: "ready" | "pending" | "not_configured";
+                            };
+                            /** @description The automated issuance authorization in force when the issuer was called. */
+                            authorization_id: string | null;
+                            /** @description Whether that authorization still stands. An issued card is never undone; a revocation since is reported here. */
+                            authorization_active: boolean | null;
+                        } | {
+                            /** @enum {string} */
+                            state: "received" | "failed";
+                            issue_request_id: string;
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            selection: {
+                                /**
+                                 * @description The `provider` the first call asked for; null when the program was chosen by currency.
+                                 * @enum {string|null}
+                                 */
+                                provider_requested: "pomelo" | "rain" | null;
+                                /** @enum {string} */
+                                chosen_by: "provider" | "currency";
+                            };
+                            failure_code?: string;
+                        };
+                    };
+                };
+                /** @description No card or issue request with that id in this project. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_not_found";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cards/{id}/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Freeze a card
+         * @description Routed by the card's recorded issuer. `pomelo_brl` applies it at Pomelo; `rain_usd` at Rain (freeze = locked, reversible; unfreeze = active; cancel = canceled, PERMANENT; Rain's own card update stays the source of truth, and Rain may lock a card on its own). Cancel cannot be undone on either issuer. Both answer the card view. Requires `cards:issue`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description A card id (`icrd_…`, `rcrd_…`); on GET, also an issue request id (`cir_…`). */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        reason?: "client_request" | "lost" | "stolen" | "broken" | "upgrade";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description `icrd_…` for a Pomelo card, `rcrd_<rain card id>` for a Rain card. The issuer is the record's, never the request's. */
+                            id: string;
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            /**
+                             * @description The CARD currency. What a Rain card spends is in `funding` (the account's BRL wallet), never here.
+                             * @enum {string}
+                             */
+                            currency: "BRL" | "USD";
+                            /** @enum {string} */
+                            status: "pending" | "not_activated" | "active" | "blocked" | "canceled";
+                            /** @description The issuer's own status name (Pomelo ACTIVE/BLOCKED/DISABLED; Rain notActivated/active/locked/canceled). */
+                            issuer_status: string;
+                            last4: string | null;
+                            /** @enum {string|null} */
+                            network: "visa" | "mastercard" | null;
+                            mandate_id: string | null;
+                            consumer_id: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** @description What the program supports AND the card's state allows. Pomelo active: freeze, cancel; blocked: unfreeze, cancel; canceled: none. Rain active: freeze, cancel; blocked (Rain locked): unfreeze, cancel; not_activated: cancel; canceled: none. */
+                            available_actions: ("freeze" | "unfreeze" | "cancel")[];
+                            /** @description Rain cards: what the card spends, the account's CodeSpar BRL wallet (the consumer's for a PF holder, the project's account wallet for a PJ), priced in BRL at authorization. Never the settlement asset. */
+                            funding?: {
+                                /** @enum {string} */
+                                source: "wallet";
+                                /** @enum {string} */
+                                currency: "BRL";
+                            };
+                            /**
+                             * @description Pomelo cards only: whether the card can be spent through CodeSpar's CDE. `ready`: tokenized. `pending`: the card exists but its tokenization did not complete; retry the same Idempotency-Key (or resume the request): the same card is answered and the tokenization is retried, never a new card. `not_configured`: this deployment has no CDE. Never a token value.
+                             * @enum {string}
+                             */
+                            payment_token?: "ready" | "pending" | "not_configured";
+                        };
+                    };
+                };
+                /** @description The body did not match the schema. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_body";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description No API key behind the request, or (the dashboard path) a presented user token that did not verify; nothing was changed. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_connection_key_unknown" | "user_token_invalid";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The key lacks `cards:issue`. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_scope_missing";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description No card with that id in this project. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_not_found";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The card's state does not allow it (`details.available_actions`). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_action_not_allowed";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The project is Live, or (no program today) the program does not support the action. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_action_unsupported" | "card_issuer_unavailable";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description `card_control_failed`: the issuer did not apply the change, the card is as it was. `card_control_uncertain`: the issuer may or may not have applied it; read the card again. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_control_failed" | "card_control_uncertain";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The issuer's credentials could not be read, or its lane is off; nothing was sent. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "vault_unavailable" | "card_control_failed";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cards/{id}/unfreeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unfreeze a card
+         * @description Routed by the card's recorded issuer. `pomelo_brl` applies it at Pomelo; `rain_usd` at Rain (freeze = locked, reversible; unfreeze = active; cancel = canceled, PERMANENT; Rain's own card update stays the source of truth, and Rain may lock a card on its own). Cancel cannot be undone on either issuer. Both answer the card view. Requires `cards:issue`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description A card id (`icrd_…`, `rcrd_…`); on GET, also an issue request id (`cir_…`). */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        reason?: "client_request" | "lost" | "stolen" | "broken" | "upgrade";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description `icrd_…` for a Pomelo card, `rcrd_<rain card id>` for a Rain card. The issuer is the record's, never the request's. */
+                            id: string;
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            /**
+                             * @description The CARD currency. What a Rain card spends is in `funding` (the account's BRL wallet), never here.
+                             * @enum {string}
+                             */
+                            currency: "BRL" | "USD";
+                            /** @enum {string} */
+                            status: "pending" | "not_activated" | "active" | "blocked" | "canceled";
+                            /** @description The issuer's own status name (Pomelo ACTIVE/BLOCKED/DISABLED; Rain notActivated/active/locked/canceled). */
+                            issuer_status: string;
+                            last4: string | null;
+                            /** @enum {string|null} */
+                            network: "visa" | "mastercard" | null;
+                            mandate_id: string | null;
+                            consumer_id: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** @description What the program supports AND the card's state allows. Pomelo active: freeze, cancel; blocked: unfreeze, cancel; canceled: none. Rain active: freeze, cancel; blocked (Rain locked): unfreeze, cancel; not_activated: cancel; canceled: none. */
+                            available_actions: ("freeze" | "unfreeze" | "cancel")[];
+                            /** @description Rain cards: what the card spends, the account's CodeSpar BRL wallet (the consumer's for a PF holder, the project's account wallet for a PJ), priced in BRL at authorization. Never the settlement asset. */
+                            funding?: {
+                                /** @enum {string} */
+                                source: "wallet";
+                                /** @enum {string} */
+                                currency: "BRL";
+                            };
+                            /**
+                             * @description Pomelo cards only: whether the card can be spent through CodeSpar's CDE. `ready`: tokenized. `pending`: the card exists but its tokenization did not complete; retry the same Idempotency-Key (or resume the request): the same card is answered and the tokenization is retried, never a new card. `not_configured`: this deployment has no CDE. Never a token value.
+                             * @enum {string}
+                             */
+                            payment_token?: "ready" | "pending" | "not_configured";
+                        };
+                    };
+                };
+                /** @description The body did not match the schema. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_body";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description No API key behind the request, or (the dashboard path) a presented user token that did not verify; nothing was changed. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_connection_key_unknown" | "user_token_invalid";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The key lacks `cards:issue`. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_scope_missing";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description No card with that id in this project. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_not_found";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The card's state does not allow it (`details.available_actions`). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_action_not_allowed";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The project is Live, or (no program today) the program does not support the action. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_action_unsupported" | "card_issuer_unavailable";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description `card_control_failed`: the issuer did not apply the change, the card is as it was. `card_control_uncertain`: the issuer may or may not have applied it; read the card again. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_control_failed" | "card_control_uncertain";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The issuer's credentials could not be read, or its lane is off; nothing was sent. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "vault_unavailable" | "card_control_failed";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cards/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a card
+         * @description Routed by the card's recorded issuer. `pomelo_brl` applies it at Pomelo; `rain_usd` at Rain (freeze = locked, reversible; unfreeze = active; cancel = canceled, PERMANENT; Rain's own card update stays the source of truth, and Rain may lock a card on its own). Cancel cannot be undone on either issuer. Both answer the card view. Requires `cards:issue`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description A card id (`icrd_…`, `rcrd_…`); on GET, also an issue request id (`cir_…`). */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        reason?: "client_request" | "lost" | "stolen" | "broken" | "upgrade";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description `icrd_…` for a Pomelo card, `rcrd_<rain card id>` for a Rain card. The issuer is the record's, never the request's. */
+                            id: string;
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            /**
+                             * @description The CARD currency. What a Rain card spends is in `funding` (the account's BRL wallet), never here.
+                             * @enum {string}
+                             */
+                            currency: "BRL" | "USD";
+                            /** @enum {string} */
+                            status: "pending" | "not_activated" | "active" | "blocked" | "canceled";
+                            /** @description The issuer's own status name (Pomelo ACTIVE/BLOCKED/DISABLED; Rain notActivated/active/locked/canceled). */
+                            issuer_status: string;
+                            last4: string | null;
+                            /** @enum {string|null} */
+                            network: "visa" | "mastercard" | null;
+                            mandate_id: string | null;
+                            consumer_id: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** @description What the program supports AND the card's state allows. Pomelo active: freeze, cancel; blocked: unfreeze, cancel; canceled: none. Rain active: freeze, cancel; blocked (Rain locked): unfreeze, cancel; not_activated: cancel; canceled: none. */
+                            available_actions: ("freeze" | "unfreeze" | "cancel")[];
+                            /** @description Rain cards: what the card spends, the account's CodeSpar BRL wallet (the consumer's for a PF holder, the project's account wallet for a PJ), priced in BRL at authorization. Never the settlement asset. */
+                            funding?: {
+                                /** @enum {string} */
+                                source: "wallet";
+                                /** @enum {string} */
+                                currency: "BRL";
+                            };
+                            /**
+                             * @description Pomelo cards only: whether the card can be spent through CodeSpar's CDE. `ready`: tokenized. `pending`: the card exists but its tokenization did not complete; retry the same Idempotency-Key (or resume the request): the same card is answered and the tokenization is retried, never a new card. `not_configured`: this deployment has no CDE. Never a token value.
+                             * @enum {string}
+                             */
+                            payment_token?: "ready" | "pending" | "not_configured";
+                        };
+                    };
+                };
+                /** @description The body did not match the schema. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_body";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description No API key behind the request, or (the dashboard path) a presented user token that did not verify; nothing was changed. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_connection_key_unknown" | "user_token_invalid";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The key lacks `cards:issue`. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_scope_missing";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description No card with that id in this project. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_not_found";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The card's state does not allow it (`details.available_actions`). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_action_not_allowed";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The project is Live, or (no program today) the program does not support the action. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_action_unsupported" | "card_issuer_unavailable";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description `card_control_failed`: the issuer did not apply the change, the card is as it was. `card_control_uncertain`: the issuer may or may not have applied it; read the card again. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_control_failed" | "card_control_uncertain";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The issuer's credentials could not be read, or its lane is off; nothing was sent. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "vault_unavailable" | "card_control_failed";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cards/holder-profiles/{consumer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which Pomelo holder fields are on file and which are missing
+         * @description The Pomelo holder is built from what the account already holds (the verified document, the onboarding's registered name) and the holder's profile. This read names each required field's source and lists exactly what is missing. It never returns a value. Requires `cards:read`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    consumer_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            consumer_id: string;
+                            /** @enum {string} */
+                            program: "pomelo_brl";
+                            /** @description Where each required field comes from. Values are never returned. */
+                            sources: {
+                                [key: string]: "account" | "onboarding" | "profile" | "missing";
+                            };
+                            missing_fields: ("document" | "full_name" | "email" | "birthdate" | "address.line1" | "address.city" | "address.postal_code")[];
+                            optional_present: string[];
+                            complete: boolean;
+                            /** Format: date-time */
+                            updated_at: string | null;
+                        };
+                    };
+                };
+                /** @description No consumer with that id in this organization. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_consumer_not_found";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        /**
+         * The holder fills only what is missing
+         * @description Sealed with the vault's per-org key. Send only the fields asked for; a field sent replaces the stored one. The document is never accepted here: it comes from the account's onboarding (KYC). After this, repeat the SAME issue request (same Idempotency-Key): it revalidates and resumes, and never issues a second card. Only the HOLDER may write it, a verified person through the dashboard whose own verified consumer is this one (or Rain's verified person for it); an admin or another member gets `card_holder_only`, an API key or an OAuth token `card_person_required`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    consumer_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        full_name?: string;
+                        /** Format: email */
+                        email?: string;
+                        birthdate?: string;
+                        phone?: string;
+                        address?: {
+                            line1: string;
+                            line2?: string;
+                            street_number?: string;
+                            neighborhood?: string;
+                            city: string;
+                            state?: string;
+                            postal_code: string;
+                            municipality?: string;
+                            /** @default BR */
+                            country?: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            consumer_id: string;
+                            /** @enum {string} */
+                            program: "pomelo_brl";
+                            /** @description Where each required field comes from. Values are never returned. */
+                            sources: {
+                                [key: string]: "account" | "onboarding" | "profile" | "missing";
+                            };
+                            missing_fields: ("document" | "full_name" | "email" | "birthdate" | "address.line1" | "address.city" | "address.postal_code")[];
+                            optional_present: string[];
+                            complete: boolean;
+                            /** Format: date-time */
+                            updated_at: string | null;
+                        };
+                    };
+                };
+                /** @description The body did not match the schema. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_body";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description Not a verified person of this org, or not the holder: only the holder writes it, proved by their own verified consumer or their Rain-verified person, never by a role. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_person_required" | "card_authorization_not_competent" | "card_holder_only";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description No consumer with that id in this organization. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_consumer_not_found";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description A Live project. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "card_issuer_unavailable";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/integrations/card-issuing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Integrations: Card issuing
+         * @description One entry per program: managed by CodeSpar (no customer credential), and its state in this project and environment: `not_configured`, `configured` (never verified), `connected` (last verification ok), `verify_failed` (with `reason`), `live_blocked`. Requires `cards:read`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            issuer: "pomelo" | "rain";
+                            /** @enum {string} */
+                            program: "pomelo_brl" | "rain_usd";
+                            /** @enum {string} */
+                            currency: "BRL" | "USD";
+                            /**
+                             * @description The customer supplies no issuer credentials.
+                             * @enum {string}
+                             */
+                            managed_by: "codespar";
+                            /**
+                             * @description `connected` = connectivity verified for the current connection, template and credential versions, unexpired. It is NOT homologation, holder eligibility or issuance availability.
+                             * @enum {string}
+                             */
+                            status: "not_configured" | "configured" | "connected" | "verify_failed" | "live_blocked";
+                            /** Format: date-time */
+                            verified_at: string | null;
+                            /** Format: date-time */
+                            expires_at: string | null;
+                            reason?: string;
+                            operations: ("issue" | "get" | "list" | "freeze" | "unfreeze" | "cancel")[];
+                        }[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13200,7 +14587,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description ONBOARDING COLLISION, and it is caller state and not a provider failure, which is why 409 and not 502. `provider_code` carries the provider's code (OBE064 proposal already open, CBE022 account already exists, OBE062 clientCode already linked) so the audit trail records the ground for the refusal. CBE022 is attributed only on this organization's own evidence: `onboarding_account_exists_in_project`, `onboarding_account_exists_elsewhere` (another project of the organization) or `onboarding_account_exists_unattributed` (no evidence; not concluded to be anyone's). E2 also answers here `onboarding_attempt_in_progress` (another request holds this clientCode's reservation; repeat later), `onboarding_client_code_conflict` for a clientCode this project used for another document, and `onboarding_unreserved`. On the OBE062 recovery, `consumer_onboarded_in_sibling_project`: the consumer is already onboarded in another project of the caller's organization, and the body carries `holding_project_id`. Per document (onboarding PF F1, B6), for another consumer's clientCode only: `onboarding_document_in_review` (another proposal for the document has an unknown outcome; `next_step.code: in_review_check_later`) and `onboarding_document_cooldown` (Celcoin saw one, created or refused with its own code, less than five minutes ago; `Retry-After` and `retry_after_seconds` say when). Both are unsent and retriable. A Live organization held by a go-live prepare (onboarding PF, 0468): `onboarding_document_not_holder` (`reason`: `not_pf` or `other_document`) when the application is not for the CPF of the organization's PF holder, bound by its first Live application; unsent, not retriable. Bare body. */
+                /** @description ONBOARDING COLLISION, and it is caller state and not a provider failure, which is why 409 and not 502. `provider_code` carries the provider's code (OBE064 proposal already open, CBE022 account already exists, OBE062 clientCode already linked) so the audit trail records the ground for the refusal. CBE022 is attributed only on this organization's own evidence: `onboarding_account_exists_in_project`, `onboarding_account_exists_elsewhere` (another project of the organization) or `onboarding_account_exists_unattributed` (no evidence; not concluded to be anyone's). E2 also answers here `onboarding_attempt_in_progress` (another request holds this clientCode's reservation; repeat later), `onboarding_client_code_conflict` for a clientCode this project used for another document, and `onboarding_unreserved`. On the OBE062 recovery, `consumer_onboarded_in_sibling_project`: the consumer is already onboarded in another project of the caller's organization, and the body carries `holding_project_id`. Per document (onboarding PF F1, B6), for another consumer's clientCode only: `onboarding_document_in_review` (another proposal for the document has an unknown outcome; `next_step.code: in_review_check_later`) and `onboarding_document_cooldown` (Celcoin saw one, created or refused with its own code, less than five minutes ago; `Retry-After` and `retry_after_seconds` say when). Both are unsent and retriable. A Live organization held by a go-live prepare (onboarding PF, 0468): `onboarding_document_not_holder` (`reason`: `not_pf` or `other_document`; for a company held by its go-live PJ prepare, `not_pj`, `not_declared_cnpj` or `other_document`) when the application is not for the CPF of the organization's PF holder, bound by its first Live application; unsent, not retriable. The same organization, for the self-service retry after a refusal (pf-retry, 0483): `onboarding_retry_exhausted` (the document already had its proposal and its one retry decided) and `onboarding_retry_not_allowed` (its only decided proposal was refused for a reason other than the photos or the document); unsent, not retriable. Bare body. */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -13208,7 +14595,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            error: "onboarding_proposal_open_elsewhere" | "onboarding_account_exists_elsewhere" | "onboarding_account_exists_in_project" | "onboarding_account_exists_unattributed" | "onboarding_client_code_conflict" | "onboarding_attempt_in_progress" | "onboarding_document_in_review" | "onboarding_document_cooldown" | "onboarding_document_not_holder" | "onboarding_unreserved" | "consumer_onboarded_in_sibling_project";
+                            error: "onboarding_proposal_open_elsewhere" | "onboarding_account_exists_elsewhere" | "onboarding_account_exists_in_project" | "onboarding_account_exists_unattributed" | "onboarding_client_code_conflict" | "onboarding_attempt_in_progress" | "onboarding_document_in_review" | "onboarding_document_cooldown" | "onboarding_document_not_holder" | "onboarding_retry_exhausted" | "onboarding_retry_not_allowed" | "onboarding_unreserved" | "consumer_onboarded_in_sibling_project";
                             provider_code?: string;
                             retriable?: boolean;
                             /** @description On `onboarding_document_cooldown` only: the same value as `Retry-After`. */
@@ -13224,7 +14611,7 @@ export interface paths {
                              * @description On `onboarding_document_not_holder` only.
                              * @enum {string}
                              */
-                            reason?: "not_pf" | "other_document";
+                            reason?: "not_pf" | "other_document" | "not_pj" | "not_declared_cnpj";
                             message: string;
                             /** @description On `consumer_onboarded_in_sibling_project` only: the project of the organization that holds the consumer. */
                             holding_project_id?: string;
@@ -13878,447 +15265,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/issuer/cards/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read one issued card, or the mint flow behind it
-         * @deprecated
-         * @description DEPRECATED alias of `GET /v1/cards/{id}` (ent#979), kept for two releases. Same handler, same required scope; switch the path and nothing else changes.
-         *
-         *     ONE path, TWO bodies, chosen by the id's prefix. An `imf_` id is a mint flow and answers with the flow; anything else is read as a card row and answers with the card. Branch on the prefix you sent, or on `flow_id` being present, never on field order.
-         *
-         *     Resolution is scoped to the organization AND the project the credential authenticates for: both lookups filter on all three of id, org and project, so a card held by a sibling project in the same organization answers 404 here, indistinguishable from one that never existed.
-         *
-         *     No cardholder data crosses this boundary. The number is represented by `last4` and by the token id; PAN, CVV and expiry never enter the process that serves this route.
-         *
-         *     Requires the `cards:read` scope.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description `icrd_` for a card, `imf_` for a mint flow. The prefix selects the body. */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK. The card, or the mint flow when the id was an `imf_` one — see the description for which id yields which. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @description `icrd_`-prefixed. Our row id for the card, not the issuer's handle. */
-                            id: string;
-                            /**
-                             * @description The issuing rail the card was minted on. Closed in the type, not just in data.
-                             * @enum {string}
-                             */
-                            issuer: "pomelo" | "bridge";
-                            /** @description The issuer's own global handle for the card. */
-                            card_id: string;
-                            /** @description Last four digits. The only fragment of the number this API returns. */
-                            last4: string;
-                            /** @enum {string} */
-                            network: "visa" | "mastercard";
-                            /** @enum {string} */
-                            status: "active" | "blocked" | "canceled";
-                            /** @description The card-data-environment token id, null until the mint flow allocates one. Allocation happens BEFORE the card material is ingested, so a token id with no material behind it is a recorded failure rather than a silent gap. It is the handle a PCI-scoped surface exchanges for card material; no card material is reachable through this API with it. */
-                            token_id: string | null;
-                            /**
-                             * @description Whether the cardholder-data environment holds this card's PAN. `ingested`: it does, and `token_id` names the token. `not_configured`: this deployment has no CDE, the PAN was never asked for, and no retry of the Idempotency-Key changes that — a deployment posture, not a caller fault. `not_ingested`: a CDE exists and the card has no token; on a mint that is the 502 `issuer_ingest_failed` retry contract, on a read it is a card whose ingest has not landed.
-                             * @enum {string}
-                             */
-                            cde: "ingested" | "not_ingested" | "not_configured";
-                            /** Format: date-time */
-                            created_at: string;
-                        } | {
-                            /** @description `imf_`-prefixed. The mint attempt, keyed by the caller's idempotency key. */
-                            flow_id: string;
-                            /** @enum {string} */
-                            state: "pending" | "issued" | "revoked" | "failed";
-                            /** @enum {string} */
-                            issuer: "pomelo" | "bridge";
-                            /** @description Why the flow is parked or failed, when the lane recorded one. */
-                            reason: string | null;
-                            /** @description The issuer-hosted step the holder must complete before the flow can move on. */
-                            kyc_url: string | null;
-                            /** Format: date-time */
-                            created_at: string;
-                            /** @description Present ONLY when the flow reached `issued` AND carries a card row id. It is then the card itself, or null if that row could not be read back. On every other state the key is absent rather than null, so `"card" in body` and `body.card !== null` are different questions. */
-                            card?: {
-                                /** @description `icrd_`-prefixed. Our row id for the card, not the issuer's handle. */
-                                id: string;
-                                /**
-                                 * @description The issuing rail the card was minted on. Closed in the type, not just in data.
-                                 * @enum {string}
-                                 */
-                                issuer: "pomelo" | "bridge";
-                                /** @description The issuer's own global handle for the card. */
-                                card_id: string;
-                                /** @description Last four digits. The only fragment of the number this API returns. */
-                                last4: string;
-                                /** @enum {string} */
-                                network: "visa" | "mastercard";
-                                /** @enum {string} */
-                                status: "active" | "blocked" | "canceled";
-                                /** @description The card-data-environment token id, null until the mint flow allocates one. Allocation happens BEFORE the card material is ingested, so a token id with no material behind it is a recorded failure rather than a silent gap. It is the handle a PCI-scoped surface exchanges for card material; no card material is reachable through this API with it. */
-                                token_id: string | null;
-                                /**
-                                 * @description Whether the cardholder-data environment holds this card's PAN. `ingested`: it does, and `token_id` names the token. `not_configured`: this deployment has no CDE, the PAN was never asked for, and no retry of the Idempotency-Key changes that — a deployment posture, not a caller fault. `not_ingested`: a CDE exists and the card has no token; on a mint that is the 502 `issuer_ingest_failed` retry contract, on a read it is a card whose ingest has not landed.
-                                 * @enum {string}
-                                 */
-                                cde: "ingested" | "not_ingested" | "not_configured";
-                                /** Format: date-time */
-                                created_at: string;
-                            } | null;
-                        };
-                    };
-                };
-                /** @description Not Found. No card and no mint flow with this id in the caller's organization and project. Both branches answer with the same code and differ only in the message. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "issuer_card_unknown";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/issuer/cards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Issue a card under a signed mandate (deprecated path)
-         * @deprecated
-         * @description DEPRECATED alias of `POST /v1/cards` (ent#979), kept for two releases. Same handler, same required scope; switch the path and nothing else changes.
-         *
-         *     Three success outcomes: `201` issued the card now, `202` the issuer asked for KYC of the holder (`kyc_url` is where to send the person), `200` is a repeat of the same `Idempotency-Key` on a flow that already finished. Repeating with the SAME key is the recovery path: a `502 issuer_ingest_failed` means the card EXISTS and only the ingest failed, and a new key would issue a second card.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    "Idempotency-Key"?: string;
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @description ISO 3166-1 alpha-2, uppercase. */
-                        country: string;
-                        /** @description ISO 4217, uppercase. */
-                        currency: string;
-                        holder: {
-                            full_name: string;
-                            /** Format: email */
-                            email: string;
-                            birthdate: string;
-                            document: {
-                                type: string;
-                                value: string;
-                                issuing_country: string;
-                            };
-                            address: {
-                                line1: string;
-                                line2?: string;
-                                street_number?: string;
-                                neighborhood?: string;
-                                city: string;
-                                state?: string;
-                                postal_code: string;
-                                municipality?: string;
-                                country: string;
-                            };
-                            phone?: string;
-                        };
-                        /** @description Required: there is no card without a signed mandate. */
-                        mandate_id: string;
-                        metadata?: {
-                            [key: string]: string;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            state: "issued";
-                            flow_id: string;
-                            card: {
-                                id: string;
-                                /** @enum {string} */
-                                issuer: "pomelo" | "bridge";
-                                card_id: string;
-                                last4: string;
-                                /** @enum {string} */
-                                network: "visa" | "mastercard";
-                                /** @enum {string} */
-                                status: "active" | "blocked" | "canceled";
-                                token_id: string | null;
-                                /**
-                                 * @description Whether the cardholder-data environment holds this card's PAN. `ingested`: it does, and `token_id` names the token. `not_configured`: this deployment has no CDE, the PAN was never asked for, and no retry of the Idempotency-Key changes that — a deployment posture, not a caller fault. `not_ingested`: a CDE exists and the card has no token; on a mint that is the 502 `issuer_ingest_failed` retry contract, on a read it is a card whose ingest has not landed.
-                                 * @enum {string}
-                                 */
-                                cde: "ingested" | "not_ingested" | "not_configured";
-                                /** Format: date-time */
-                                created_at: string;
-                            };
-                        } | {
-                            flow_id: string;
-                            /** @enum {string} */
-                            state: "pending" | "issued" | "revoked" | "failed";
-                            /** @enum {string} */
-                            issuer: "pomelo" | "bridge";
-                            reason: string | null;
-                            kyc_url: string | null;
-                            /** Format: date-time */
-                            created_at: string;
-                        };
-                    };
-                };
-                /** @description OK */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            state: "issued";
-                            flow_id: string;
-                            card: {
-                                id: string;
-                                /** @enum {string} */
-                                issuer: "pomelo" | "bridge";
-                                card_id: string;
-                                last4: string;
-                                /** @enum {string} */
-                                network: "visa" | "mastercard";
-                                /** @enum {string} */
-                                status: "active" | "blocked" | "canceled";
-                                token_id: string | null;
-                                /**
-                                 * @description Whether the cardholder-data environment holds this card's PAN. `ingested`: it does, and `token_id` names the token. `not_configured`: this deployment has no CDE, the PAN was never asked for, and no retry of the Idempotency-Key changes that — a deployment posture, not a caller fault. `not_ingested`: a CDE exists and the card has no token; on a mint that is the 502 `issuer_ingest_failed` retry contract, on a read it is a card whose ingest has not landed.
-                                 * @enum {string}
-                                 */
-                                cde: "ingested" | "not_ingested" | "not_configured";
-                                /** Format: date-time */
-                                created_at: string;
-                            };
-                        };
-                    };
-                };
-                /** @description OK */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            flow_id: string;
-                            /** @enum {string} */
-                            state: "pending" | "issued" | "revoked" | "failed";
-                            /** @enum {string} */
-                            issuer: "pomelo" | "bridge";
-                            reason: string | null;
-                            kyc_url: string | null;
-                            /** Format: date-time */
-                            created_at: string;
-                        };
-                    };
-                };
-                /** @description Body outside the schema, a country/currency pair with no corridor, a rejected holder, or controls requested that the rail does not have. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "invalid_body" | "issuer_corridor_unsupported" | "invalid_holder" | "issuer_controls_unsupported";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-                /** @description The key and the issuer environment do not match. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "stage_issuer_live_key" | "live_issuer_test_key";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-                /** @description The named mandate does not exist in this organization. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "mandate_not_found";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-                /** @description Key repeated with a different body, or used before a key rotation and no longer matchable (use a new key), or the mandate is not active. */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "idempotency_key_conflict" | "mandate_not_active";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-                /** @description Flow issued with no readable card row. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "issuer_card_unknown";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-                /** @description The issuer failed, or the card was issued and the ingest failed; in the second case the card comes back in `details.card` and the recovery is to repeat the same key. */
-                502: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "issuer_mint_failed" | "issuer_ingest_failed";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-                /** @description Issuer credentials not readable in the vault. */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                /** @enum {string} */
-                                code: "vault_unavailable";
-                                message: string;
-                                details?: {
-                                    [key: string]: unknown;
-                                };
-                            };
-                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
-                            request_id: string | null;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/kyc/onboard": {
         parameters: {
             query?: never;
@@ -14445,7 +15391,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Onboarding collision: caller state, not a provider failure. `provider_code` carries OBE064, CBE022 or OBE062; CBE022 is attributed only on this organization's evidence. E2 adds `onboarding_attempt_in_progress`, `onboarding_client_code_conflict` and `onboarding_unreserved`. On the OBE062 recovery, `consumer_onboarded_in_sibling_project`: the consumer is already onboarded in another project of the caller's organization, and the body carries `holding_project_id`. Per document (B6, another consumer's clientCode only): `onboarding_document_in_review` (`next_step.code: in_review_check_later`) and `onboarding_document_cooldown` (`Retry-After`). Both unsent and retriable. A Live organization held by a go-live prepare (onboarding PF, 0468): `onboarding_document_not_holder` (`reason`: `not_pf` or `other_document`) when the application is not for the CPF of the organization's PF holder, bound by its first Live application; unsent, not retriable. Raw body. */
+                /** @description Onboarding collision: caller state, not a provider failure. `provider_code` carries OBE064, CBE022 or OBE062; CBE022 is attributed only on this organization's evidence. E2 adds `onboarding_attempt_in_progress`, `onboarding_client_code_conflict` and `onboarding_unreserved`. On the OBE062 recovery, `consumer_onboarded_in_sibling_project`: the consumer is already onboarded in another project of the caller's organization, and the body carries `holding_project_id`. Per document (B6, another consumer's clientCode only): `onboarding_document_in_review` (`next_step.code: in_review_check_later`) and `onboarding_document_cooldown` (`Retry-After`). Both unsent and retriable. A Live organization held by a go-live prepare (onboarding PF, 0468): `onboarding_document_not_holder` (`reason`: `not_pf` or `other_document`; for a company held by its go-live PJ prepare, `not_pj`, `not_declared_cnpj` or `other_document`) when the application is not for the CPF of the organization's PF holder, bound by its first Live application; unsent, not retriable. The same organization, for the self-service retry after a refusal (pf-retry, 0483): `onboarding_retry_exhausted` (the document already had its proposal and its one retry decided) and `onboarding_retry_not_allowed` (its only decided proposal was refused for a reason other than the photos or the document); unsent, not retriable. Raw body. */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -14453,7 +15399,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            error: "onboarding_proposal_open_elsewhere" | "onboarding_account_exists_elsewhere" | "onboarding_account_exists_in_project" | "onboarding_account_exists_unattributed" | "onboarding_client_code_conflict" | "onboarding_attempt_in_progress" | "onboarding_document_in_review" | "onboarding_document_cooldown" | "onboarding_document_not_holder" | "onboarding_unreserved" | "consumer_onboarded_in_sibling_project";
+                            error: "onboarding_proposal_open_elsewhere" | "onboarding_account_exists_elsewhere" | "onboarding_account_exists_in_project" | "onboarding_account_exists_unattributed" | "onboarding_client_code_conflict" | "onboarding_attempt_in_progress" | "onboarding_document_in_review" | "onboarding_document_cooldown" | "onboarding_document_not_holder" | "onboarding_retry_exhausted" | "onboarding_retry_not_allowed" | "onboarding_unreserved" | "consumer_onboarded_in_sibling_project";
                             provider_code?: string;
                             retriable?: boolean;
                             /** @description On `onboarding_document_cooldown` only: the same value as `Retry-After`. */
@@ -14469,7 +15415,7 @@ export interface paths {
                              * @description On `onboarding_document_not_holder` only.
                              * @enum {string}
                              */
-                            reason?: "not_pf" | "other_document";
+                            reason?: "not_pf" | "other_document" | "not_pj" | "not_declared_cnpj";
                             message: string;
                             /** @description On `consumer_onboarded_in_sibling_project` only: the project of the organization that holds the consumer. */
                             holding_project_id?: string;
@@ -16744,7 +17690,9 @@ export interface paths {
          *
          *     A MANAGED WALLET ANSWERS ONLY ITS OWN BOUND ADDRESS. IN LIVE, A USDC WALLET WITH NO BINDING HAS NO ADDRESS: the answer is 409 `usdc_address_not_ready` with `error.details.preparation` `not_served` (the managed wallet does not serve it) or `queued`, and no address is derived or created for it.
          *
-         *     IN A TEST PROJECT, BRL ON A CONSUMER WALLET WHOSE ACCOUNT IS BOUND TO THE CONSUMER RETURNS THAT ACCOUNT'S PIX KEY as `address` (`rail: "pix"`, `network` and `asset_contract` null), and `note` names the same key: the account bound by the project's open account binding while its `collect` capability is active. It is read from the database; nothing is asked of the provider and no key is registered here. A live key, or a Test project with no bound account or no registered key, gets the BRL guidance below.
+         *     IN A TEST PROJECT, BRL ON A CONSUMER WALLET WHOSE ACCOUNT IS BOUND TO THE CONSUMER RETURNS THAT ACCOUNT'S PIX KEY as `address` (`rail: "pix"`, `network` and `asset_contract` null), and `note` names the same key: the account bound by the project's open account binding while its `collect` capability is active. It is read from the database; nothing is asked of the provider and no key is registered here.
+         *
+         *     IN A LIVE PROJECT, BRL ON THE PROJECT'S OWN ACCOUNT WALLET RETURNS THAT ACCOUNT'S PIX KEY the same way: the active `directed-pay` wallet of the account's holder (for a PJ the org-holder `csm_org_<project>`, for a declared PF its bound holder) while the project's own Live account has an active funding source with a recorded key, the key the org set up for its own account. A Pix sent to it is credited to that wallet. That answer also carries `bank_account`, the account's details for a TED (bank, branch, account, the holder's name and document TYPE, never the number); with no key recorded yet it is the guidance plus `bank_account` and `pix_key_creatable: true`. Never another project's or org's account. A consumer's wallet, a project with no own account, a held source or no recorded key, and a Test project with no bound account or no registered key, get the BRL guidance below.
          *
          *     EVERY OTHER CURRENCY RETURNS GUIDANCE, NOT AN ADDRESS. `address`, `network` and `asset_contract` are all null and `note` is a sentence for a human, because the deposit path on those rails is a funding source rather than a destination you can hand out. BRL reads `pix`, USD reads `wire`, and anything else reads `unknown` — including a currency this deployment does not support at all, which is answered 200 with `unknown` rather than refused. `rail: "unknown"` is the signal that there is nothing to act on.
          *
@@ -16787,12 +17735,39 @@ export interface paths {
                              * @enum {string|null}
                              */
                             network: "base" | "base-sepolia" | null;
-                            /** @description The Base address to send USDC to, or, on BRL in a Test project, the Pix key of the account bound to the consumer. Null on every other fiat answer. */
+                            /** @description The Base address to send USDC to, or, on BRL, the Pix key of the account a Pix-in to this wallet lands on (Test: the consumer's bound account; Live: the project's own account, on its org-holder wallet). Null on every other fiat answer. */
                             address: string | null;
                             /** @description The USDC ERC-20 contract on `network`. Check it before sending: it is what distinguishes real USDC from a token that merely calls itself that. */
                             asset_contract: string | null;
                             /** @description One sentence a dashboard can render as-is. Prose, not a code to branch on. */
                             note: string;
+                            /** @description Live, BRL, on the project's own account wallet only: where a TED to that account goes. Absent everywhere else. */
+                            bank_account?: {
+                                bank: {
+                                    /** @description The bank code a TED names, the Banco Central STR list's `Número_Código` (Celcoin: 509). */
+                                    code: string;
+                                    /** @description The institution's ISPB (Celcoin: 13935893). */
+                                    ispb: string;
+                                    /** @description The institution's name as documents print it. */
+                                    name: string;
+                                };
+                                /** @description Agência, as the account's binding records it; null when it records none. */
+                                branch: string | null;
+                                /** @description The account number as the institution writes it, check digit included. */
+                                account: string;
+                                /** @description The company's razão social for the account's CNPJ; null when none is declared. */
+                                holder_name: string | null;
+                                /**
+                                 * @description The holder's document TYPE. The number is never served.
+                                 * @enum {string|null}
+                                 */
+                                holder_document_type: "CNPJ" | "CPF" | null;
+                            };
+                            /**
+                             * @description Live, BRL, on the project's own account wallet with no key recorded yet: the account can have a random key set up by the org's Owner or Admin, a step that verifies its own caller. Says nothing of this caller's authority.
+                             * @enum {boolean}
+                             */
+                            pix_key_creatable?: true;
                         };
                     };
                 };
@@ -21305,7 +22280,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description The provider refused or did not answer. `psp_dispatch_failed`: a known refusal, nothing left; on a Pix, `details.provider_code` carries the provider's own error code when its answer had one (code-shaped only, never its text). `psp_dispatch_uncertain`: it is NOT known whether anything left, so the hold stands and the attempt stays pinned. */
+                /** @description The provider refused or did not answer. `psp_dispatch_failed`: a known refusal, nothing left; on a Pix, `details.provider_code` carries the provider's own error code when its answer had one (code-shaped only, never its text), `details.provider_http_status` the HTTP status of the answer that failed, and `details.provider_stage` where the cash-out stopped (`dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`), each only when known. `psp_dispatch_uncertain`: it is NOT known whether anything left, so the hold stands and the attempt stays pinned. */
                 502: {
                     headers: {
                         [name: string]: unknown;
@@ -26653,7 +27628,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A step at Celcoin failed; the charge keeps its claim. */
+                /** @description A step at Celcoin failed; the charge keeps its claim. `details` says which and how: `step` (`decode`, `dict` or `payment`), `status` (the step's HTTP status, 0 when none came back), `error` (the executor's code or null) and `provider_code` (Celcoin's own code, code-shaped only, or null). A transient decode failure is tried once more before this answer. */
                 502: {
                     headers: {
                         [name: string]: unknown;
@@ -28175,7 +29150,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description A step at Celcoin failed; the adhesion keeps its claim. */
+                /** @description A step at Celcoin failed; the adhesion keeps its claim. `details` carries `step`, `status`, `error` and `provider_code`, as on the charge's Test payment. */
                 502: {
                     headers: {
                         [name: string]: unknown;
@@ -34208,6 +35183,12 @@ export interface paths {
                                 expires_at: string;
                                 /** Format: date-time */
                                 created_at: string;
+                                /** @description The renewing cap (0263): at most `cap_minor` per São Paulo calendar `window`. Null when the consent declared none, which means no period limit, not a zero one. On the list too since an agent holds several mandates, one per purpose (28/11/2026). */
+                                periodic_cap: {
+                                    /** @enum {string} */
+                                    window: "day" | "month";
+                                    cap_minor: string;
+                                } | null;
                             }[];
                         };
                     };
@@ -34302,6 +35283,12 @@ export interface paths {
                             expires_at: string;
                             /** Format: date-time */
                             created_at: string;
+                            /** @description The renewing cap (0263): at most `cap_minor` per São Paulo calendar `window`. Null when the consent declared none, which means no period limit, not a zero one. On the list too since an agent holds several mandates, one per purpose (28/11/2026). */
+                            periodic_cap: {
+                                /** @enum {string} */
+                                window: "day" | "month";
+                                cap_minor: string;
+                            } | null;
                             /** @description True while the organization has paused ALL agent spend (the kill switch, ent#1648). `status` is still this allowance's own stored state: a pause changes no mandate. While this is true every spend under this allowance is refused `org_paused`, so a caller that checks before executing should treat it as "do not execute" whatever `status` says. */
                             org_paused: boolean;
                             /**
@@ -34309,12 +35296,6 @@ export interface paths {
                              * @description When the organization paused. Null when `org_paused` is false.
                              */
                             org_paused_at: string | null;
-                            /** @description The renewing cap (0263): at most `cap_minor` per São Paulo calendar `window`. Null when the consent declared none, which means no period limit, not a zero one. */
-                            periodic_cap: {
-                                /** @enum {string} */
-                                window: "day" | "month";
-                                cap_minor: string;
-                            } | null;
                             /** @description Destinations money may LEAVE to (0148). Null: this allowance authorizes no withdrawal. */
                             withdrawal_allowlist: string[] | null;
                             /** @description Documents this allowance authorizes to be registered for DDA (0238). Null: none. */
@@ -34801,6 +35782,205 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "invalid_transition" | "transition_conflict";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description `user_token_verification_unconfigured`: a deployment fault on the dashboard path, not a caller fault; retrying the same request will not help. Bare body. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            error: "user_token_verification_unconfigured";
+                            remediation: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mandates/{id}/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Edit an allowance in place
+         * @description Changes an `active` or `paused` allowance's terms on the same id (28/11/2026). Each term the body names is compared with the signed one.
+         *
+         *     A TIGHTENING (a lower per-payment, total or period cap, a period cap added, fewer payees, an earlier expiry) applies at once: the row is verified against its own signature, its narrowed terms are replaced, it is re-sealed with the same consumer secret version and nonce, and an `amend` evidence row records the terms before and after, the new seal and who acted. The next spend reads the new terms; an envelope signed before the edit no longer matches the stored signature and is refused.
+         *
+         *     A WIDENING (a higher value, a payee the allowance did not cover, a later expiry, the period cap removed) needs the holder: it answers 409 `mandate_edit_consent_required` until the request carries `confirm_widening: true` from a verified person. For the Shop's Live allowance that signs a replacement through the Shop's consent step and revokes this one (201, `applied: "replaced"`); any other allowance answers `mandate_widen_requires_new_consent`. Nothing goes above the Live project's approved limit row (`mandate_above_profile_limit`); a CodeSpar Space project under the production default has no CodeSpar ceiling.
+         *
+         *     `name` is the display name, not a signed term. Who may call it: as for pause.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Service auth (the dashboard) only: the acting person's Clerk session token. Required there, and its subject must be an admin or owner of the organization. A project API key or an OAuth token does not send it. */
+                    "x-codespar-user-token"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        per_tx_cap_minor?: number;
+                        cap_minor?: number;
+                        periodic_cap?: {
+                            /** @enum {string} */
+                            window: "day" | "month";
+                            cap_minor: number;
+                        } | null;
+                        payees?: string[];
+                        expires_at?: number;
+                        name?: string;
+                        /** @enum {boolean} */
+                        confirm_widening?: true;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            mandate: {
+                                id: string;
+                                /** @enum {string} */
+                                status: "active" | "paused" | "revoked" | "expired";
+                                display_name: string | null;
+                                per_tx_cap_minor: string;
+                                cap_minor: string;
+                                periodic_cap: {
+                                    /** @enum {string} */
+                                    window: "day" | "month";
+                                    cap_minor: string;
+                                } | null;
+                                merchant_allowlist: string[];
+                                /** Format: date-time */
+                                expires_at: string;
+                            };
+                            changed: boolean;
+                            /** @enum {string} */
+                            applied: "in_place" | "none";
+                            narrows: ("per_tx_cap_minor" | "cap_minor" | "periodic_cap" | "payees" | "expires_at")[];
+                        };
+                    };
+                };
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            mandate: {
+                                id: string;
+                                /** @enum {string} */
+                                status: "active";
+                            };
+                            /** @enum {boolean} */
+                            changed: true;
+                            /** @enum {string} */
+                            applied: "replaced";
+                            replaced: string;
+                            widens: string[];
+                            narrows: string[];
+                        };
+                    };
+                };
+                /** @description A body was sent and did not match the schema. `details.issues` carries the Zod issues. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_body";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description Service auth (the dashboard) did not establish an admin. `user_token_required`: no `x-codespar-user-token` was forwarded, and a service key alone never moves a mandate. `user_token_invalid`: the token did not verify; mint a fresh one. `user_token_identity_mismatch`: `x-codespar-user` names somebody else. `insufficient_role`: that person is not an admin or owner of the organization. A project API key without `mandates:write` gets the scope refusal instead. Nothing was written. Bare `{ error, remediation }` body. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            error: "user_token_required" | "user_token_invalid" | "user_token_identity_mismatch" | "insufficient_role";
+                            remediation?: string;
+                            /** @enum {string} */
+                            required?: "admin";
+                        };
+                    };
+                };
+                /** @description No such allowance for this credential's organization. An allowance belonging to another organization answers exactly the same way: the org predicate sits in the SELECT, so the handler cannot tell absent from someone else's, and must not. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "mandate_not_found";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description `mandate_edit_consent_required`: the edit widens the allowance; `details.widens` names the terms. `mandate_above_profile_limit`: a widened value is above the project's approved limit row; `details` names the field and the ceiling. `mandate_widen_requires_new_consent`: only a new consent widens this allowance. `mandate_not_editable`: revoked or expired. `mandate_edit_unsupported`: a multi-slot allowance. `mandate_integrity_failed`: the stored row does not verify and is not re-sealed. `mandate_edit_conflict`: it changed meanwhile. Nothing was changed. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "mandate_edit_consent_required" | "mandate_above_profile_limit" | "mandate_widen_requires_new_consent" | "mandate_not_editable" | "mandate_edit_unsupported" | "mandate_integrity_failed" | "mandate_edit_conflict";
                                 message: string;
                                 details?: {
                                     [key: string]: unknown;
@@ -35484,6 +36664,12 @@ export interface paths {
                                 expires_at: string;
                                 /** Format: date-time */
                                 created_at: string;
+                                /** @description The renewing cap (0263): at most `cap_minor` per São Paulo calendar `window`. Null when the consent declared none, which means no period limit, not a zero one. On the list too since an agent holds several mandates, one per purpose (28/11/2026). */
+                                periodic_cap: {
+                                    /** @enum {string} */
+                                    window: "day" | "month";
+                                    cap_minor: string;
+                                } | null;
                             }[];
                         };
                     };
@@ -41583,6 +42769,16 @@ export interface paths {
                                         code: string;
                                         attempt_id: string;
                                         at: string;
+                                        /** @description The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text. */
+                                        provider_code?: string;
+                                        /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                        provider_stage?: string;
+                                        /** @description The HTTP status of the provider answer that refused. */
+                                        provider_http_status?: number;
+                                        /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                        end_to_end_id?: string;
+                                        /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                        client_code?: string;
                                     };
                                 } | null;
                                 /** @description ISO 8601 instant the payable was created. */
@@ -42457,6 +43653,16 @@ export interface paths {
                                     code: string;
                                     attempt_id: string;
                                     at: string;
+                                    /** @description The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text. */
+                                    provider_code?: string;
+                                    /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                    provider_stage?: string;
+                                    /** @description The HTTP status of the provider answer that refused. */
+                                    provider_http_status?: number;
+                                    /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                    end_to_end_id?: string;
+                                    /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                    client_code?: string;
                                 };
                             } | null;
                             /** @description ISO 8601 instant the payable was created. */
@@ -42971,6 +44177,16 @@ export interface paths {
                                     code: string;
                                     attempt_id: string;
                                     at: string;
+                                    /** @description The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text. */
+                                    provider_code?: string;
+                                    /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                    provider_stage?: string;
+                                    /** @description The HTTP status of the provider answer that refused. */
+                                    provider_http_status?: number;
+                                    /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                    end_to_end_id?: string;
+                                    /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                    client_code?: string;
                                 };
                             } | null;
                             /** @description ISO 8601 instant the payable was created. */
@@ -43644,6 +44860,16 @@ export interface paths {
                                     code: string;
                                     attempt_id: string;
                                     at: string;
+                                    /** @description The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text. */
+                                    provider_code?: string;
+                                    /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                    provider_stage?: string;
+                                    /** @description The HTTP status of the provider answer that refused. */
+                                    provider_http_status?: number;
+                                    /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                    end_to_end_id?: string;
+                                    /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                    client_code?: string;
                                 };
                             } | null;
                             /** @description ISO 8601 instant the payable was created. */
@@ -44158,6 +45384,16 @@ export interface paths {
                                     code: string;
                                     attempt_id: string;
                                     at: string;
+                                    /** @description The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text. */
+                                    provider_code?: string;
+                                    /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                    provider_stage?: string;
+                                    /** @description The HTTP status of the provider answer that refused. */
+                                    provider_http_status?: number;
+                                    /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                    end_to_end_id?: string;
+                                    /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                    client_code?: string;
                                 };
                             } | null;
                             /** @description ISO 8601 instant the payable was created. */
@@ -44903,6 +46139,16 @@ export interface paths {
                                     code: string;
                                     attempt_id: string;
                                     at: string;
+                                    /** @description The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text. */
+                                    provider_code?: string;
+                                    /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                    provider_stage?: string;
+                                    /** @description The HTTP status of the provider answer that refused. */
+                                    provider_http_status?: number;
+                                    /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                    end_to_end_id?: string;
+                                    /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                    client_code?: string;
                                 };
                             } | null;
                             /** @description ISO 8601 instant the payable was created. */
@@ -45505,6 +46751,16 @@ export interface paths {
                                     code: string;
                                     attempt_id: string;
                                     at: string;
+                                    /** @description The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text. */
+                                    provider_code?: string;
+                                    /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                    provider_stage?: string;
+                                    /** @description The HTTP status of the provider answer that refused. */
+                                    provider_http_status?: number;
+                                    /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                    end_to_end_id?: string;
+                                    /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                    client_code?: string;
                                 };
                             } | null;
                             /** @description ISO 8601 instant the payable was created. */
@@ -46190,6 +47446,16 @@ export interface paths {
                                     code: string;
                                     attempt_id: string;
                                     at: string;
+                                    /** @description The provider's own refusal code (Celcoin `CBE171`, `PBE150`, ...), code-shaped only, never its text. */
+                                    provider_code?: string;
+                                    /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                    provider_stage?: string;
+                                    /** @description The HTTP status of the provider answer that refused. */
+                                    provider_http_status?: number;
+                                    /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                    end_to_end_id?: string;
+                                    /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                    client_code?: string;
                                 };
                             } | null;
                             /** @description ISO 8601 instant the payable was created. */
@@ -46637,12 +47903,32 @@ export interface paths {
                     "application/json": {
                         file_ids?: string[];
                         items?: {
-                            /** @description A Pix key: CPF, CNPJ, e-mail, +55 phone or random (EVP). */
+                            /** @description A Pix key: CPF, CNPJ, e-mail, phone (typed with or without +55) or random (EVP). */
                             pix_key?: string;
                             /** @description A boleto's digitable line (47 or 48 digits) or barcode (44). */
                             boleto_line?: string;
                             /** @description A Pix copia-e-cola (BR Code, `000201…`). */
                             br_code?: string;
+                            /** @description A Pix by bank details (no key, no DICT consult). The amount is the one stated: send `amount_minor`. Paid only by a person's own Pay. */
+                            pix_bank_account?: {
+                                /** @description The payee institution's ISPB, 8 digits. Send this or `bank_code`. */
+                                ispb?: string;
+                                /** @description The payee bank's three-digit code (COMPE), e.g. `001`. Send this or `ispb`. */
+                                bank_code?: string;
+                                /** @description The branch (agência), up to 4 digits, without its check digit. */
+                                branch: string;
+                                /** @description The account number WITH its check digit (punctuation is ignored; it may end in X). */
+                                account: string;
+                                /**
+                                 * @description `checking` (corrente), `savings` (poupança) or `payment` (conta de pagamento).
+                                 * @enum {string}
+                                 */
+                                account_type: "checking" | "savings" | "payment";
+                                /** @description The payee's CPF or CNPJ; its check digits must hold. Shown masked, never whole. */
+                                document: string;
+                                /** @description The payee's name, as the person states it. */
+                                name: string;
+                            };
                             /** @description The amount the person states, in centavos. Required for a bare Pix key; ignored where the rail names the amount. */
                             amount_minor?: number;
                             description?: string;
@@ -46730,12 +48016,12 @@ export interface paths {
                                     /** @description This way's resolved destination, when the rail answered. */
                                     destination: {
                                         /** @enum {string} */
-                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                        /** @description The boleto line or the Pix key, masked. */
+                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                        /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                         display: string;
-                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                         beneficiary_name: string | null;
-                                        /** @description From the rail, masked. */
+                                        /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                         beneficiary_document_masked: string | null;
                                         /** @description YYYY-MM-DD from the rail, or null. */
                                         due_date: string | null;
@@ -46767,12 +48053,12 @@ export interface paths {
                                 missing: ("amount" | "destination" | "pix_key_owner_confirmation" | "rail")[];
                                 destination: {
                                     /** @enum {string} */
-                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                    /** @description The boleto line or the Pix key, masked. */
+                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                    /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                     display: string;
-                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                     beneficiary_name: string | null;
-                                    /** @description From the rail, masked. */
+                                    /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                     beneficiary_document_masked: string | null;
                                     /** @description YYYY-MM-DD from the rail, or null. */
                                     due_date: string | null;
@@ -46788,7 +48074,7 @@ export interface paths {
                                 reference: string | null;
                                 checks: {
                                     /** @enum {string} */
-                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified";
+                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified" | "pix_payee_declared";
                                     /** @enum {string} */
                                     status: "pass" | "fail" | "warn";
                                     message: string;
@@ -46804,6 +48090,16 @@ export interface paths {
                                     refusal: {
                                         code: string;
                                         message: string;
+                                        /** @description The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text. */
+                                        provider_code?: string;
+                                        /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                        provider_stage?: string;
+                                        /** @description The HTTP status of the provider answer that refused. */
+                                        provider_http_status?: number;
+                                        /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                        end_to_end_id?: string;
+                                        /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                        client_code?: string;
                                     } | null;
                                     /** @description TEST only, when the sandbox did not know the document's line and a test line was paid in its place: a substituted test payment, not the settlement of the original document, even at an equal amount. */
                                     test_substitution?: {
@@ -46896,12 +48192,12 @@ export interface paths {
                                     /** @description This way's resolved destination, when the rail answered. */
                                     destination: {
                                         /** @enum {string} */
-                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                        /** @description The boleto line or the Pix key, masked. */
+                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                        /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                         display: string;
-                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                         beneficiary_name: string | null;
-                                        /** @description From the rail, masked. */
+                                        /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                         beneficiary_document_masked: string | null;
                                         /** @description YYYY-MM-DD from the rail, or null. */
                                         due_date: string | null;
@@ -46933,12 +48229,12 @@ export interface paths {
                                 missing: ("amount" | "destination" | "pix_key_owner_confirmation" | "rail")[];
                                 destination: {
                                     /** @enum {string} */
-                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                    /** @description The boleto line or the Pix key, masked. */
+                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                    /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                     display: string;
-                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                     beneficiary_name: string | null;
-                                    /** @description From the rail, masked. */
+                                    /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                     beneficiary_document_masked: string | null;
                                     /** @description YYYY-MM-DD from the rail, or null. */
                                     due_date: string | null;
@@ -46954,7 +48250,7 @@ export interface paths {
                                 reference: string | null;
                                 checks: {
                                     /** @enum {string} */
-                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified";
+                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified" | "pix_payee_declared";
                                     /** @enum {string} */
                                     status: "pass" | "fail" | "warn";
                                     message: string;
@@ -46970,6 +48266,16 @@ export interface paths {
                                     refusal: {
                                         code: string;
                                         message: string;
+                                        /** @description The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text. */
+                                        provider_code?: string;
+                                        /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                        provider_stage?: string;
+                                        /** @description The HTTP status of the provider answer that refused. */
+                                        provider_http_status?: number;
+                                        /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                        end_to_end_id?: string;
+                                        /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                        client_code?: string;
                                     } | null;
                                     /** @description TEST only, when the sandbox did not know the document's line and a test line was paid in its place: a substituted test payment, not the settlement of the original document, even at an equal amount. */
                                     test_substitution?: {
@@ -47157,12 +48463,12 @@ export interface paths {
                                     /** @description This way's resolved destination, when the rail answered. */
                                     destination: {
                                         /** @enum {string} */
-                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                        /** @description The boleto line or the Pix key, masked. */
+                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                        /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                         display: string;
-                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                         beneficiary_name: string | null;
-                                        /** @description From the rail, masked. */
+                                        /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                         beneficiary_document_masked: string | null;
                                         /** @description YYYY-MM-DD from the rail, or null. */
                                         due_date: string | null;
@@ -47194,12 +48500,12 @@ export interface paths {
                                 missing: ("amount" | "destination" | "pix_key_owner_confirmation" | "rail")[];
                                 destination: {
                                     /** @enum {string} */
-                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                    /** @description The boleto line or the Pix key, masked. */
+                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                    /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                     display: string;
-                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                     beneficiary_name: string | null;
-                                    /** @description From the rail, masked. */
+                                    /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                     beneficiary_document_masked: string | null;
                                     /** @description YYYY-MM-DD from the rail, or null. */
                                     due_date: string | null;
@@ -47215,7 +48521,7 @@ export interface paths {
                                 reference: string | null;
                                 checks: {
                                     /** @enum {string} */
-                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified";
+                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified" | "pix_payee_declared";
                                     /** @enum {string} */
                                     status: "pass" | "fail" | "warn";
                                     message: string;
@@ -47231,6 +48537,16 @@ export interface paths {
                                     refusal: {
                                         code: string;
                                         message: string;
+                                        /** @description The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text. */
+                                        provider_code?: string;
+                                        /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                        provider_stage?: string;
+                                        /** @description The HTTP status of the provider answer that refused. */
+                                        provider_http_status?: number;
+                                        /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                        end_to_end_id?: string;
+                                        /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                        client_code?: string;
                                     } | null;
                                     /** @description TEST only, when the sandbox did not know the document's line and a test line was paid in its place: a substituted test payment, not the settlement of the original document, even at an equal amount. */
                                     test_substitution?: {
@@ -47320,6 +48636,26 @@ export interface paths {
                         pix_key?: string;
                         boleto_line?: string;
                         br_code?: string;
+                        /** @description A corrected destination by bank details; the item is checked again locally, with no DICT consult. */
+                        pix_bank_account?: {
+                            /** @description The payee institution's ISPB, 8 digits. Send this or `bank_code`. */
+                            ispb?: string;
+                            /** @description The payee bank's three-digit code (COMPE), e.g. `001`. Send this or `ispb`. */
+                            bank_code?: string;
+                            /** @description The branch (agência), up to 4 digits, without its check digit. */
+                            branch: string;
+                            /** @description The account number WITH its check digit (punctuation is ignored; it may end in X). */
+                            account: string;
+                            /**
+                             * @description `checking` (corrente), `savings` (poupança) or `payment` (conta de pagamento).
+                             * @enum {string}
+                             */
+                            account_type: "checking" | "savings" | "payment";
+                            /** @description The payee's CPF or CNPJ; its check digits must hold. Shown masked, never whole. */
+                            document: string;
+                            /** @description The payee's name, as the person states it. */
+                            name: string;
+                        };
                         description?: string;
                         excluded?: boolean;
                         /**
@@ -47402,12 +48738,12 @@ export interface paths {
                                     /** @description This way's resolved destination, when the rail answered. */
                                     destination: {
                                         /** @enum {string} */
-                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                        /** @description The boleto line or the Pix key, masked. */
+                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                        /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                         display: string;
-                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                         beneficiary_name: string | null;
-                                        /** @description From the rail, masked. */
+                                        /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                         beneficiary_document_masked: string | null;
                                         /** @description YYYY-MM-DD from the rail, or null. */
                                         due_date: string | null;
@@ -47439,12 +48775,12 @@ export interface paths {
                                 missing: ("amount" | "destination" | "pix_key_owner_confirmation" | "rail")[];
                                 destination: {
                                     /** @enum {string} */
-                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                    /** @description The boleto line or the Pix key, masked. */
+                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                    /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                     display: string;
-                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                     beneficiary_name: string | null;
-                                    /** @description From the rail, masked. */
+                                    /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                     beneficiary_document_masked: string | null;
                                     /** @description YYYY-MM-DD from the rail, or null. */
                                     due_date: string | null;
@@ -47460,7 +48796,7 @@ export interface paths {
                                 reference: string | null;
                                 checks: {
                                     /** @enum {string} */
-                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified";
+                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified" | "pix_payee_declared";
                                     /** @enum {string} */
                                     status: "pass" | "fail" | "warn";
                                     message: string;
@@ -47476,6 +48812,16 @@ export interface paths {
                                     refusal: {
                                         code: string;
                                         message: string;
+                                        /** @description The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text. */
+                                        provider_code?: string;
+                                        /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                        provider_stage?: string;
+                                        /** @description The HTTP status of the provider answer that refused. */
+                                        provider_http_status?: number;
+                                        /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                        end_to_end_id?: string;
+                                        /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                        client_code?: string;
                                     } | null;
                                     /** @description TEST only, when the sandbox did not know the document's line and a test line was paid in its place: a substituted test payment, not the settlement of the original document, even at an equal amount. */
                                     test_substitution?: {
@@ -47609,12 +48955,32 @@ export interface paths {
                         expected_version: number;
                         file_ids?: string[];
                         items?: {
-                            /** @description A Pix key: CPF, CNPJ, e-mail, +55 phone or random (EVP). */
+                            /** @description A Pix key: CPF, CNPJ, e-mail, phone (typed with or without +55) or random (EVP). */
                             pix_key?: string;
                             /** @description A boleto's digitable line (47 or 48 digits) or barcode (44). */
                             boleto_line?: string;
                             /** @description A Pix copia-e-cola (BR Code, `000201…`). */
                             br_code?: string;
+                            /** @description A Pix by bank details (no key, no DICT consult). The amount is the one stated: send `amount_minor`. Paid only by a person's own Pay. */
+                            pix_bank_account?: {
+                                /** @description The payee institution's ISPB, 8 digits. Send this or `bank_code`. */
+                                ispb?: string;
+                                /** @description The payee bank's three-digit code (COMPE), e.g. `001`. Send this or `ispb`. */
+                                bank_code?: string;
+                                /** @description The branch (agência), up to 4 digits, without its check digit. */
+                                branch: string;
+                                /** @description The account number WITH its check digit (punctuation is ignored; it may end in X). */
+                                account: string;
+                                /**
+                                 * @description `checking` (corrente), `savings` (poupança) or `payment` (conta de pagamento).
+                                 * @enum {string}
+                                 */
+                                account_type: "checking" | "savings" | "payment";
+                                /** @description The payee's CPF or CNPJ; its check digits must hold. Shown masked, never whole. */
+                                document: string;
+                                /** @description The payee's name, as the person states it. */
+                                name: string;
+                            };
                             /** @description The amount the person states, in centavos. Required for a bare Pix key; ignored where the rail names the amount. */
                             amount_minor?: number;
                             description?: string;
@@ -47696,12 +49062,12 @@ export interface paths {
                                     /** @description This way's resolved destination, when the rail answered. */
                                     destination: {
                                         /** @enum {string} */
-                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                        /** @description The boleto line or the Pix key, masked. */
+                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                        /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                         display: string;
-                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                         beneficiary_name: string | null;
-                                        /** @description From the rail, masked. */
+                                        /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                         beneficiary_document_masked: string | null;
                                         /** @description YYYY-MM-DD from the rail, or null. */
                                         due_date: string | null;
@@ -47733,12 +49099,12 @@ export interface paths {
                                 missing: ("amount" | "destination" | "pix_key_owner_confirmation" | "rail")[];
                                 destination: {
                                     /** @enum {string} */
-                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                    /** @description The boleto line or the Pix key, masked. */
+                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                    /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                     display: string;
-                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                     beneficiary_name: string | null;
-                                    /** @description From the rail, masked. */
+                                    /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                     beneficiary_document_masked: string | null;
                                     /** @description YYYY-MM-DD from the rail, or null. */
                                     due_date: string | null;
@@ -47754,7 +49120,7 @@ export interface paths {
                                 reference: string | null;
                                 checks: {
                                     /** @enum {string} */
-                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified";
+                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified" | "pix_payee_declared";
                                     /** @enum {string} */
                                     status: "pass" | "fail" | "warn";
                                     message: string;
@@ -47770,6 +49136,16 @@ export interface paths {
                                     refusal: {
                                         code: string;
                                         message: string;
+                                        /** @description The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text. */
+                                        provider_code?: string;
+                                        /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                        provider_stage?: string;
+                                        /** @description The HTTP status of the provider answer that refused. */
+                                        provider_http_status?: number;
+                                        /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                        end_to_end_id?: string;
+                                        /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                        client_code?: string;
                                     } | null;
                                     /** @description TEST only, when the sandbox did not know the document's line and a test line was paid in its place: a substituted test payment, not the settlement of the original document, even at an equal amount. */
                                     test_substitution?: {
@@ -47993,12 +49369,12 @@ export interface paths {
                                     /** @description This way's resolved destination, when the rail answered. */
                                     destination: {
                                         /** @enum {string} */
-                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                        /** @description The boleto line or the Pix key, masked. */
+                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                        /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                         display: string;
-                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                         beneficiary_name: string | null;
-                                        /** @description From the rail, masked. */
+                                        /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                         beneficiary_document_masked: string | null;
                                         /** @description YYYY-MM-DD from the rail, or null. */
                                         due_date: string | null;
@@ -48030,12 +49406,12 @@ export interface paths {
                                 missing: ("amount" | "destination" | "pix_key_owner_confirmation" | "rail")[];
                                 destination: {
                                     /** @enum {string} */
-                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                    /** @description The boleto line or the Pix key, masked. */
+                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                    /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                     display: string;
-                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                     beneficiary_name: string | null;
-                                    /** @description From the rail, masked. */
+                                    /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                     beneficiary_document_masked: string | null;
                                     /** @description YYYY-MM-DD from the rail, or null. */
                                     due_date: string | null;
@@ -48051,7 +49427,7 @@ export interface paths {
                                 reference: string | null;
                                 checks: {
                                     /** @enum {string} */
-                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified";
+                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified" | "pix_payee_declared";
                                     /** @enum {string} */
                                     status: "pass" | "fail" | "warn";
                                     message: string;
@@ -48067,6 +49443,16 @@ export interface paths {
                                     refusal: {
                                         code: string;
                                         message: string;
+                                        /** @description The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text. */
+                                        provider_code?: string;
+                                        /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                        provider_stage?: string;
+                                        /** @description The HTTP status of the provider answer that refused. */
+                                        provider_http_status?: number;
+                                        /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                        end_to_end_id?: string;
+                                        /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                        client_code?: string;
                                     } | null;
                                     /** @description TEST only, when the sandbox did not know the document's line and a test line was paid in its place: a substituted test payment, not the settlement of the original document, even at an equal amount. */
                                     test_substitution?: {
@@ -48297,12 +49683,12 @@ export interface paths {
                                     /** @description This way's resolved destination, when the rail answered. */
                                     destination: {
                                         /** @enum {string} */
-                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                        /** @description The boleto line or the Pix key, masked. */
+                                        kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                        /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                         display: string;
-                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                        /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                         beneficiary_name: string | null;
-                                        /** @description From the rail, masked. */
+                                        /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                         beneficiary_document_masked: string | null;
                                         /** @description YYYY-MM-DD from the rail, or null. */
                                         due_date: string | null;
@@ -48334,12 +49720,12 @@ export interface paths {
                                 missing: ("amount" | "destination" | "pix_key_owner_confirmation" | "rail")[];
                                 destination: {
                                     /** @enum {string} */
-                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic";
-                                    /** @description The boleto line or the Pix key, masked. */
+                                    kind: "boleto" | "pix_key" | "br_code_static" | "br_code_dynamic" | "pix_bank_account";
+                                    /** @description The boleto line or the Pix key, masked; for `pix_bank_account`, the institution, branch and the account's last digits. */
                                     display: string;
-                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. */
+                                    /** @description From the rail (the boleto registration, the DICT owner); never from the document. For `pix_bank_account`, the name the person stated (check `pix_payee_declared`). */
                                     beneficiary_name: string | null;
-                                    /** @description From the rail, masked. */
+                                    /** @description From the rail, masked. For `pix_bank_account`, the stated document, masked. */
                                     beneficiary_document_masked: string | null;
                                     /** @description YYYY-MM-DD from the rail, or null. */
                                     due_date: string | null;
@@ -48355,7 +49741,7 @@ export interface paths {
                                 reference: string | null;
                                 checks: {
                                     /** @enum {string} */
-                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified";
+                                    code: "carrier_check_digits" | "duplicate_in_batch" | "duplicate_document" | "amount_matches_rail" | "due_date_state" | "pix_key_resolved" | "amount_matches_document" | "rail_switched" | "ways_amount_mismatch" | "ways_unavailable" | "pix_destination_unverified" | "pix_payee_declared";
                                     /** @enum {string} */
                                     status: "pass" | "fail" | "warn";
                                     message: string;
@@ -48371,6 +49757,16 @@ export interface paths {
                                     refusal: {
                                         code: string;
                                         message: string;
+                                        /** @description The provider's own refusal code (Celcoin `CBE171`, ...), when it named one. Code only, never its text. */
+                                        provider_code?: string;
+                                        /** @description Where a Celcoin Pix cash-out stopped: `dict_lookup`, `dict_no_e2e`, `cash_out` or `settle`. */
+                                        provider_stage?: string;
+                                        /** @description The HTTP status of the provider answer that refused. */
+                                        provider_http_status?: number;
+                                        /** @description The Pix endToEndId the refused cash-out was sent under, for the provider's support. */
+                                        end_to_end_id?: string;
+                                        /** @description Our clientCode for the refused cash-out (Celcoin's idempotency anchor). */
+                                        client_code?: string;
                                     } | null;
                                     /** @description TEST only, when the sandbox did not know the document's line and a test line was paid in its place: a substituted test payment, not the settlement of the original document, even at an equal amount. */
                                     test_substitution?: {
@@ -48578,12 +49974,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The account statement (extrato) of a period, as PDF or one page as PNG
+         * The account statement (extrato) of a period, as PDF, one page as PNG, or Excel (XLSX)
          * @description The statement of the project's account over `[from, to]` (calendar days in America/Sao_Paulo, inclusive, at most 92 days, `to` not after today): holder, document, institution, agency and account; opening balance, inflows, outflows and closing balance over the BOOKED balance (the ledger kinds that move it: fund, debit, fee, reverse); reserves (holds open at the end of the period) shown apart and outside the balance identity; one row per balance-moving entry, newest first; A4, paginated, the column header on every page.
          *
          *     `closing = opening + inflows - outflows` is asserted in code against an independent aggregate: a period that does not reconcile answers 500 `statement_not_reconciled` and no document. The wallet set is the one the account balances sum (a Test project with a bound account: that account's wallet), so the closing balance at `to = today` equals the account's booked balance.
          *
          *     `format=png&page=N` answers ONE page of the same statement as an image (1-based, 25 lines a page, at most 8 pages; the PDF carries every line), the pages the hosted MCP connector attaches, so a client that does not render an embedded PDF reads it. Its `X-CodeSpar-Document-Pages` header says how many pages there are, and a page out of range answers 404 `statement_page_not_found` with `details.pages`.
+         *
+         *     `format=xlsx` answers the same statement as an Excel workbook, from the same model and with the same refusals as the PDF: every line the PDF lists, amounts as signed numbers in the currency's unit, dates in America/Sao_Paulo, the header row frozen and filterable. It needs no renderer, so it never answers 503.
          *
          *     Read-only; nothing is cached. The Wallet's CSV export is unchanged and separate.
          */
@@ -48594,8 +49992,8 @@ export interface paths {
                     from: string;
                     /** @description Last day, inclusive; not after today; at most 92 days after `from`. */
                     to: string;
-                    /** @description `pdf` (default): the whole period. `png`: ONE page of the statement as an image, chosen by `page`, the same pages the hosted MCP connector attaches (25 lines each, at most 8 pages; the PDF carries every line). */
-                    format?: "pdf" | "png";
+                    /** @description `pdf` (default): the whole period. `png`: ONE page of the statement as an image, chosen by `page`, the same pages the hosted MCP connector attaches (25 lines each, at most 8 pages; the PDF carries every line). `xlsx`: the same statement (same lines, totals and refusals as the PDF) as an Excel workbook, amounts as numbers and dates in America/Sao_Paulo. */
+                    format?: "pdf" | "png" | "xlsx";
                     /** @description With `format=png`: the page, 1-based. The answer's `X-CodeSpar-Document-Pages` header says how many there are. */
                     page?: number;
                     /** @description The ledger currency (default BRL). */
@@ -48607,7 +50005,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description The statement (PDF), or one page of it (PNG, with `X-CodeSpar-Document-Pages`). */
+                /** @description The statement (PDF), one page of it (PNG, with `X-CodeSpar-Document-Pages`), or the same statement as an Excel workbook (XLSX). */
                 200: {
                     headers: {
                         /** @description SHA-256 of the document's structured content (the model the template renders). The same receipt answers the same value on every call. */
@@ -48619,9 +50017,10 @@ export interface paths {
                     content: {
                         "application/pdf": string;
                         "image/png": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                     };
                 };
-                /** @description `format` is neither `pdf` nor `png` (`document_format_invalid`); `page` is not a whole number of 1 or more (`statement_page_invalid`); or the period is malformed, `from` is after `to`, `to` is after today, or the span exceeds the maximum (`statement_period_invalid`, `details.reason`). */
+                /** @description `format` is none of `pdf`, `png` or `xlsx` (`document_format_invalid`); `page` is not a whole number of 1 or more (`statement_page_invalid`); or the period is malformed, `from` is after `to`, `to` is after today, or the span exceeds the maximum (`statement_period_invalid`, `details.reason`). */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -50466,6 +51865,26 @@ export interface paths {
                         };
                     };
                 };
+                /** @description `account_designation_invalid` when the initial settings carry a non-empty `account_binding_id`: a project being created has no account binding to designate. No project is created. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "account_designation_invalid";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
             };
         };
         delete?: never;
@@ -50916,7 +52335,7 @@ export interface paths {
          *
          *     This read alone carries NO role gate. The write and the history read below both do, and what that gate does is described on each of them. An API key reads only the project it was issued in: another `{id}` is 403 `api_key_other_project`.
          *
-         *     The list is filtered by environment: a setting declared test-only does not appear on a live project at all, so an empty list is a normal answer rather than an error. A stored value whose key is no longer declared is omitted too. Every setting the registry declares as this is written applies to `test` only, which makes an empty list what a `live` project returns — a fact about the current declarations, not about this route.
+         *     The list is filtered by environment: a setting declared test-only does not appear on a live project at all, so an empty list is a normal answer rather than an error. A stored value whose key is no longer declared is omitted too. Every setting the registry declares as this is written applies to `test` only except `account_binding_id`, which applies to both, so a `live` project lists that one key — a fact about the current declarations, not about this route.
          *
          *     A cross-tenant id is 404.
          */
@@ -51087,6 +52506,26 @@ export interface paths {
                         "application/json": {
                             error: {
                                 code: string;
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description `account_designation_invalid`: `account_binding_id` names no open, PROVEN account binding of this project (project-account.ts). `details.reason` is `designated_binding_not_found`, `designated_binding_not_open` or `designated_binding_not_proven`; `details.candidates` lists the bindings that may be named (binding_id, consumer_id, holder, kind, proof; never a document or an account number), the same list `GET /v1/account/balances` returns as `account.candidates`. Nothing is written. An empty string or a `null` reset clears the designation and is never refused. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "account_designation_invalid";
                                 message: string;
                                 details?: {
                                     [key: string]: unknown;

@@ -1,5 +1,5 @@
 // GENERATED FILE — do not edit.
-// Source: openapi-snapshot.json (sha256 457b288e263796bc7ac1e27f908b85922ab253edc34dd95057b36cb4a3d2d59d, fetched 2026-11-24T17:06:41.532Z
+// Source: openapi-snapshot.json (sha256 3b827483463ccd077f07165bba6ace0e9a5ac50159acd3e99325dfb547bcb8e9, fetched 2026-12-05T03:58:43.533Z
 //         from https://api.codespar.dev/openapi.json, API 0.3.0).
 // Regenerate: npm run spec:generate (in packages/core)
 import type { ApiOperationRef } from "../api/types.js";
@@ -127,13 +127,21 @@ export const API_OPERATIONS = [
   { method: "post", path: "/v1/cart/sessions", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "post", path: "/v1/cart/checkout", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "post", path: "/v1/cart/nuvemshop/connect/start", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
-  { method: "get", path: "/v1/cards", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
-  { method: "post", path: "/v1/cards", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
-  { method: "get", path: "/v1/cards/{id}", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "get", path: "/v1/counterparties/{id}", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "get", path: "/v1/servers/{id}/auth-schema", body: null, accept: "application/json", requiredQuery: [], deprecated: true },
   { method: "get", path: "/v1/servers/{id}/tools", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "post", path: "/v1/servers/{id}/verify-connection", body: null, accept: "application/json", requiredQuery: [], deprecated: true },
+  { method: "get", path: "/v1/cards", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
+  { method: "post", path: "/v1/cards", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
+  { method: "get", path: "/v1/cards/programs", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
+  { method: "get", path: "/v1/cards/readiness", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
+  { method: "get", path: "/v1/cards/{id}", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
+  { method: "post", path: "/v1/cards/{id}/freeze", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
+  { method: "post", path: "/v1/cards/{id}/unfreeze", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
+  { method: "post", path: "/v1/cards/{id}/cancel", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
+  { method: "get", path: "/v1/cards/holder-profiles/{consumer_id}", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
+  { method: "put", path: "/v1/cards/holder-profiles/{consumer_id}", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
+  { method: "get", path: "/v1/integrations/card-issuing", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "get", path: "/v1/funding-sources/{id}", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "get", path: "/v1/consent-records/{id}", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "get", path: "/v1/consent-records", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
@@ -142,8 +150,6 @@ export const API_OPERATIONS = [
   { method: "get", path: "/v1/account-applications/{id}", body: null, accept: "application/json", requiredQuery: ["document_number"], deprecated: false },
   { method: "post", path: "/v1/facilitator/x402/executions", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "get", path: "/v1/facilitator/x402/executions/{id}", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
-  { method: "get", path: "/v1/issuer/cards/{id}", body: null, accept: "application/json", requiredQuery: [], deprecated: true },
-  { method: "post", path: "/v1/issuer/cards", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: true },
   { method: "post", path: "/v1/kyc/onboard", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: true },
   { method: "get", path: "/v1/kyc/onboard/{proposalId}/status", body: null, accept: "application/json", requiredQuery: ["document_number"], deprecated: true },
   { method: "get", path: "/v1/providers/{slug}/auth-schema", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
@@ -277,6 +283,7 @@ export const API_OPERATIONS = [
   { method: "post", path: "/v1/mandates/{id}/pause", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "post", path: "/v1/mandates/{id}/resume", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "post", path: "/v1/mandates/{id}/revoke", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
+  { method: "post", path: "/v1/mandates/{id}/edit", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "post", path: "/v1/bank-consents/{id}/callback", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "post", path: "/v1/bank-consents/{id}/refresh-statement", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "post", path: "/v1/bank-consents/{id}/revoke", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
