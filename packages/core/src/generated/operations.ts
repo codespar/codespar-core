@@ -1,5 +1,5 @@
 // GENERATED FILE — do not edit.
-// Source: openapi-snapshot.json (sha256 3b827483463ccd077f07165bba6ace0e9a5ac50159acd3e99325dfb547bcb8e9, fetched 2026-12-05T03:58:43.533Z
+// Source: openapi-snapshot.json (sha256 9c8e8a77dcdc1a7be636508e8e5bf3f19c35223749e1a2992bec3de737056244, fetched 2026-12-06T23:26:25.805Z
 //         from https://api.codespar.dev/openapi.json, API 0.3.0).
 // Regenerate: npm run spec:generate (in packages/core)
 import type { ApiOperationRef } from "../api/types.js";
@@ -347,6 +347,7 @@ export const API_OPERATIONS = [
   { method: "post", path: "/v1/payables/batches/{batchId}/discard", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "get", path: "/v1/consumers/receipts/{id}/document", body: null, accept: "application/pdf", requiredQuery: [], deprecated: false },
   { method: "get", path: "/v1/account/statement", body: null, accept: "application/pdf", requiredQuery: ["from","to"], deprecated: false },
+  { method: "get", path: "/v1/account/pix-qr", body: null, accept: "image/png", requiredQuery: [], deprecated: false },
   { method: "post", path: "/v1/shop/agent/purchases", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "get", path: "/v1/shop/agent/purchases/{id}", body: null, accept: "application/json", requiredQuery: [], deprecated: false },
   { method: "post", path: "/v1/shop/agent/research", body: "application/json", accept: "application/json", requiredQuery: [], deprecated: false },

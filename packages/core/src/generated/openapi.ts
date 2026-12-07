@@ -1,5 +1,5 @@
 // GENERATED FILE — do not edit.
-// Source: openapi-snapshot.json (sha256 3b827483463ccd077f07165bba6ace0e9a5ac50159acd3e99325dfb547bcb8e9, fetched 2026-12-05T03:58:43.533Z
+// Source: openapi-snapshot.json (sha256 9c8e8a77dcdc1a7be636508e8e5bf3f19c35223749e1a2992bec3de737056244, fetched 2026-12-06T23:26:25.805Z
 //         from https://api.codespar.dev/openapi.json, API 0.3.0).
 // Regenerate: npm run spec:generate (in packages/core)
 export interface paths {
@@ -1961,7 +1961,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        /** @description The event type to subscribe to. Matching is EXACT string equality — there is no prefix and no wildcard, so `commerce.payment.succeeded` does not receive `commerce.payment.received`. A name outside the list below is accepted and recorded (`trigger.event_unknown`) rather than refused, so you can subscribe ahead of a release; until something emits it the subscription simply never fires. What this build emits: account_binding.closed, agent_autonomy.changed, api_key.mandate_binding_decline_undone, api_key.mandate_binding_declined, api_key.mandate_bound, api_key.mandate_unbound, approval.decided, approval.pending, collect.attempt.cancelled, collect.attempt.expired, collect.attempt.failed, collect.attempt.issued, collect.attempt.ready, collect.attempt.superseded, collect.link.archived, collect.link.paused, collect.link.published, collect.payment.exception, collect.payment.paid, collect.refund.awaiting_decision, collect.refund.honored, collect.refund.required, commerce.account_entry_credit.received, commerce.account_entry_debit.received, commerce.account_launch_in.received, commerce.account_launch_out.received, commerce.account_status.changed, commerce.cashout.confirmed, commerce.charge.cancelled, commerce.charge.created, commerce.charge.expired, commerce.charge.expiry_notified, commerce.charge.failed, commerce.charge.paid, commerce.charge.payment_notified, commerce.charge.payment_received, commerce.dict_claim.cancelled, commerce.dict_claim.completed, commerce.dict_claim.confirmed, commerce.dict_claim.opened, commerce.dict_claim.waiting, commerce.internal_transfer_in.received, commerce.internal_transfer_out.received, commerce.mandate.expiring, commerce.mandate.granted, commerce.mandate.paused, commerce.mandate.resumed, commerce.mandate.revoked, commerce.onboarding.backgroundcheck_approved, commerce.onboarding.backgroundcheck_pending, commerce.onboarding.backgroundcheck_rejected, commerce.onboarding.documentscopy_approved, commerce.onboarding.documentscopy_pending, commerce.onboarding.documentscopy_processing, commerce.onboarding.documentscopy_rejected, commerce.onboarding.proposal_approved, commerce.onboarding.proposal_processing_documentscopy, commerce.onboarding.proposal_rejected, commerce.organization.paused, commerce.organization.resumed, commerce.payment.failed, commerce.payment.pending, commerce.payment.received, commerce.payment.refunded, commerce.payment.succeeded, commerce.payment.updated, commerce.pix_out.failed, commerce.pix_out.succeeded, commerce.pix_out.unconfirmed, commerce.pix_reversal_in.received, commerce.pix_reversal_out.received, commerce.recurrence.authorized, commerce.recurrence.cancelled, commerce.recurrence.cycle.accepted, commerce.recurrence.cycle.announced_late, commerce.recurrence.cycle.awaiting_instruction, commerce.recurrence.cycle.cancelled, commerce.recurrence.cycle.expired, commerce.recurrence.cycle.instruction_blocked, commerce.recurrence.cycle.instruction_missing, commerce.recurrence.cycle.instruction_refused, commerce.recurrence.cycle.paid, commerce.recurrence.cycle.queued_instruction_expired, commerce.recurrence.cycle.rejected, commerce.recurrence.cycle.scheduled, commerce.recurrence.cycle.settled_by_held_credit, commerce.recurrence.denied, commerce.recurrence.requested, commerce.recurrence.settlement_held, commerce.recurrence.settlement_hold_overdue, commerce.recurrence.settlement_hold_resolved, commerce.recurrence.settlement_possible_double_credit, commerce.rinne.observed, commerce.spend.failed, commerce.spend.settled, commerce.ted_in.succeeded, dda.boleto.registered, dda.subscription.activated, dda.subscription.failed, gate.paywall.charged, mandate.binding_declined, mandate.binding_pending, mandate.binding_restored, oauth.consent_denied, oauth.grant_created, oauth.grant_replaced, oauth.grant_revoked, payable.batch.completed, payable.batch.item_executed, payable.batch.item_refused, payable.rejected, project.archived, project.unarchived, proxy_call.failed, proxy_call.succeeded, sandbox.provisioning.account_bound, sandbox.provisioning.initial_credit, sandbox.provisioning.pix_key_registered, sandbox.provisioning.resumed, session.closed, space_credential_revocation.requested, spaces_consent.accepted, spaces_customer_account.resumed, spaces_customer_account.suspended, system.health.degraded, system.health.recovered, tool_call.failed, tool_call.succeeded, trigger.delivery.failed, trigger.paused_automatically, trigger.test_fire, user.signed_up, wallet.balance.below, whatsapp.daily_cap.changed, whatsapp.pin_threshold.changed. */
+                        /** @description The event type to subscribe to. Matching is EXACT string equality — there is no prefix and no wildcard, so `commerce.payment.succeeded` does not receive `commerce.payment.received`. A name outside the list below is accepted and recorded (`trigger.event_unknown`) rather than refused, so you can subscribe ahead of a release; until something emits it the subscription simply never fires. What this build emits: account_binding.closed, agent_autonomy.changed, api_key.mandate_binding_decline_undone, api_key.mandate_binding_declined, api_key.mandate_bound, api_key.mandate_unbound, approval.decided, approval.pending, collect.attempt.cancelled, collect.attempt.expired, collect.attempt.failed, collect.attempt.issued, collect.attempt.ready, collect.attempt.superseded, collect.link.archived, collect.link.paused, collect.link.published, collect.payment.exception, collect.payment.paid, collect.refund.awaiting_decision, collect.refund.honored, collect.refund.required, commerce.account_entry_credit.received, commerce.account_entry_debit.received, commerce.account_launch_in.received, commerce.account_launch_out.received, commerce.account_status.changed, commerce.cashout.confirmed, commerce.charge.cancelled, commerce.charge.created, commerce.charge.expired, commerce.charge.expiry_notified, commerce.charge.failed, commerce.charge.paid, commerce.charge.payment_notified, commerce.charge.payment_received, commerce.dict_claim.cancelled, commerce.dict_claim.completed, commerce.dict_claim.confirmed, commerce.dict_claim.opened, commerce.dict_claim.waiting, commerce.internal_transfer_in.received, commerce.internal_transfer_out.received, commerce.mandate.expiring, commerce.mandate.granted, commerce.mandate.paused, commerce.mandate.resumed, commerce.mandate.revoked, commerce.onboarding.backgroundcheck_approved, commerce.onboarding.backgroundcheck_pending, commerce.onboarding.backgroundcheck_rejected, commerce.onboarding.documentscopy_approved, commerce.onboarding.documentscopy_pending, commerce.onboarding.documentscopy_processing, commerce.onboarding.documentscopy_rejected, commerce.onboarding.proposal_approved, commerce.onboarding.proposal_processing_documentscopy, commerce.onboarding.proposal_rejected, commerce.organization.paused, commerce.organization.resumed, commerce.payment.failed, commerce.payment.pending, commerce.payment.received, commerce.payment.refunded, commerce.payment.succeeded, commerce.payment.updated, commerce.pix_out.failed, commerce.pix_out.succeeded, commerce.pix_out.unconfirmed, commerce.pix_reversal_in.received, commerce.pix_reversal_out.received, commerce.recurrence.authorized, commerce.recurrence.cancelled, commerce.recurrence.cycle.accepted, commerce.recurrence.cycle.announced_late, commerce.recurrence.cycle.awaiting_instruction, commerce.recurrence.cycle.cancelled, commerce.recurrence.cycle.expired, commerce.recurrence.cycle.instruction_blocked, commerce.recurrence.cycle.instruction_missing, commerce.recurrence.cycle.instruction_refused, commerce.recurrence.cycle.paid, commerce.recurrence.cycle.queued_instruction_expired, commerce.recurrence.cycle.rejected, commerce.recurrence.cycle.scheduled, commerce.recurrence.cycle.settled_by_held_credit, commerce.recurrence.denied, commerce.recurrence.requested, commerce.recurrence.settlement_held, commerce.recurrence.settlement_hold_overdue, commerce.recurrence.settlement_hold_resolved, commerce.recurrence.settlement_possible_double_credit, commerce.rinne.observed, commerce.spend.failed, commerce.spend.settled, commerce.ted_in.succeeded, dda.boleto.registered, dda.subscription.activated, dda.subscription.deleted, dda.subscription.deletion_failed, dda.subscription.failed, gate.paywall.charged, mandate.binding_declined, mandate.binding_pending, mandate.binding_restored, oauth.consent_denied, oauth.grant_created, oauth.grant_replaced, oauth.grant_revoked, payable.batch.completed, payable.batch.item_executed, payable.batch.item_refused, payable.rejected, project.archived, project.unarchived, proxy_call.failed, proxy_call.succeeded, sandbox.provisioning.account_bound, sandbox.provisioning.initial_credit, sandbox.provisioning.pix_key_registered, sandbox.provisioning.resumed, session.closed, space_credential_revocation.requested, spaces_consent.accepted, spaces_customer_account.resumed, spaces_customer_account.suspended, system.health.degraded, system.health.recovered, tool_call.failed, tool_call.succeeded, trigger.delivery.failed, trigger.paused_automatically, trigger.test_fire, user.signed_up, wallet.balance.below, whatsapp.daily_cap.changed, whatsapp.pin_threshold.changed. */
                         event: string;
                         server_id?: string;
                         /**
@@ -2115,7 +2115,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        /** @description The event type to subscribe to. Matching is EXACT string equality — there is no prefix and no wildcard, so `commerce.payment.succeeded` does not receive `commerce.payment.received`. A name outside the list below is accepted and recorded (`trigger.event_unknown`) rather than refused, so you can subscribe ahead of a release; until something emits it the subscription simply never fires. What this build emits: account_binding.closed, agent_autonomy.changed, api_key.mandate_binding_decline_undone, api_key.mandate_binding_declined, api_key.mandate_bound, api_key.mandate_unbound, approval.decided, approval.pending, collect.attempt.cancelled, collect.attempt.expired, collect.attempt.failed, collect.attempt.issued, collect.attempt.ready, collect.attempt.superseded, collect.link.archived, collect.link.paused, collect.link.published, collect.payment.exception, collect.payment.paid, collect.refund.awaiting_decision, collect.refund.honored, collect.refund.required, commerce.account_entry_credit.received, commerce.account_entry_debit.received, commerce.account_launch_in.received, commerce.account_launch_out.received, commerce.account_status.changed, commerce.cashout.confirmed, commerce.charge.cancelled, commerce.charge.created, commerce.charge.expired, commerce.charge.expiry_notified, commerce.charge.failed, commerce.charge.paid, commerce.charge.payment_notified, commerce.charge.payment_received, commerce.dict_claim.cancelled, commerce.dict_claim.completed, commerce.dict_claim.confirmed, commerce.dict_claim.opened, commerce.dict_claim.waiting, commerce.internal_transfer_in.received, commerce.internal_transfer_out.received, commerce.mandate.expiring, commerce.mandate.granted, commerce.mandate.paused, commerce.mandate.resumed, commerce.mandate.revoked, commerce.onboarding.backgroundcheck_approved, commerce.onboarding.backgroundcheck_pending, commerce.onboarding.backgroundcheck_rejected, commerce.onboarding.documentscopy_approved, commerce.onboarding.documentscopy_pending, commerce.onboarding.documentscopy_processing, commerce.onboarding.documentscopy_rejected, commerce.onboarding.proposal_approved, commerce.onboarding.proposal_processing_documentscopy, commerce.onboarding.proposal_rejected, commerce.organization.paused, commerce.organization.resumed, commerce.payment.failed, commerce.payment.pending, commerce.payment.received, commerce.payment.refunded, commerce.payment.succeeded, commerce.payment.updated, commerce.pix_out.failed, commerce.pix_out.succeeded, commerce.pix_out.unconfirmed, commerce.pix_reversal_in.received, commerce.pix_reversal_out.received, commerce.recurrence.authorized, commerce.recurrence.cancelled, commerce.recurrence.cycle.accepted, commerce.recurrence.cycle.announced_late, commerce.recurrence.cycle.awaiting_instruction, commerce.recurrence.cycle.cancelled, commerce.recurrence.cycle.expired, commerce.recurrence.cycle.instruction_blocked, commerce.recurrence.cycle.instruction_missing, commerce.recurrence.cycle.instruction_refused, commerce.recurrence.cycle.paid, commerce.recurrence.cycle.queued_instruction_expired, commerce.recurrence.cycle.rejected, commerce.recurrence.cycle.scheduled, commerce.recurrence.cycle.settled_by_held_credit, commerce.recurrence.denied, commerce.recurrence.requested, commerce.recurrence.settlement_held, commerce.recurrence.settlement_hold_overdue, commerce.recurrence.settlement_hold_resolved, commerce.recurrence.settlement_possible_double_credit, commerce.rinne.observed, commerce.spend.failed, commerce.spend.settled, commerce.ted_in.succeeded, dda.boleto.registered, dda.subscription.activated, dda.subscription.failed, gate.paywall.charged, mandate.binding_declined, mandate.binding_pending, mandate.binding_restored, oauth.consent_denied, oauth.grant_created, oauth.grant_replaced, oauth.grant_revoked, payable.batch.completed, payable.batch.item_executed, payable.batch.item_refused, payable.rejected, project.archived, project.unarchived, proxy_call.failed, proxy_call.succeeded, sandbox.provisioning.account_bound, sandbox.provisioning.initial_credit, sandbox.provisioning.pix_key_registered, sandbox.provisioning.resumed, session.closed, space_credential_revocation.requested, spaces_consent.accepted, spaces_customer_account.resumed, spaces_customer_account.suspended, system.health.degraded, system.health.recovered, tool_call.failed, tool_call.succeeded, trigger.delivery.failed, trigger.paused_automatically, trigger.test_fire, user.signed_up, wallet.balance.below, whatsapp.daily_cap.changed, whatsapp.pin_threshold.changed. */
+                        /** @description The event type to subscribe to. Matching is EXACT string equality — there is no prefix and no wildcard, so `commerce.payment.succeeded` does not receive `commerce.payment.received`. A name outside the list below is accepted and recorded (`trigger.event_unknown`) rather than refused, so you can subscribe ahead of a release; until something emits it the subscription simply never fires. What this build emits: account_binding.closed, agent_autonomy.changed, api_key.mandate_binding_decline_undone, api_key.mandate_binding_declined, api_key.mandate_bound, api_key.mandate_unbound, approval.decided, approval.pending, collect.attempt.cancelled, collect.attempt.expired, collect.attempt.failed, collect.attempt.issued, collect.attempt.ready, collect.attempt.superseded, collect.link.archived, collect.link.paused, collect.link.published, collect.payment.exception, collect.payment.paid, collect.refund.awaiting_decision, collect.refund.honored, collect.refund.required, commerce.account_entry_credit.received, commerce.account_entry_debit.received, commerce.account_launch_in.received, commerce.account_launch_out.received, commerce.account_status.changed, commerce.cashout.confirmed, commerce.charge.cancelled, commerce.charge.created, commerce.charge.expired, commerce.charge.expiry_notified, commerce.charge.failed, commerce.charge.paid, commerce.charge.payment_notified, commerce.charge.payment_received, commerce.dict_claim.cancelled, commerce.dict_claim.completed, commerce.dict_claim.confirmed, commerce.dict_claim.opened, commerce.dict_claim.waiting, commerce.internal_transfer_in.received, commerce.internal_transfer_out.received, commerce.mandate.expiring, commerce.mandate.granted, commerce.mandate.paused, commerce.mandate.resumed, commerce.mandate.revoked, commerce.onboarding.backgroundcheck_approved, commerce.onboarding.backgroundcheck_pending, commerce.onboarding.backgroundcheck_rejected, commerce.onboarding.documentscopy_approved, commerce.onboarding.documentscopy_pending, commerce.onboarding.documentscopy_processing, commerce.onboarding.documentscopy_rejected, commerce.onboarding.proposal_approved, commerce.onboarding.proposal_processing_documentscopy, commerce.onboarding.proposal_rejected, commerce.organization.paused, commerce.organization.resumed, commerce.payment.failed, commerce.payment.pending, commerce.payment.received, commerce.payment.refunded, commerce.payment.succeeded, commerce.payment.updated, commerce.pix_out.failed, commerce.pix_out.succeeded, commerce.pix_out.unconfirmed, commerce.pix_reversal_in.received, commerce.pix_reversal_out.received, commerce.recurrence.authorized, commerce.recurrence.cancelled, commerce.recurrence.cycle.accepted, commerce.recurrence.cycle.announced_late, commerce.recurrence.cycle.awaiting_instruction, commerce.recurrence.cycle.cancelled, commerce.recurrence.cycle.expired, commerce.recurrence.cycle.instruction_blocked, commerce.recurrence.cycle.instruction_missing, commerce.recurrence.cycle.instruction_refused, commerce.recurrence.cycle.paid, commerce.recurrence.cycle.queued_instruction_expired, commerce.recurrence.cycle.rejected, commerce.recurrence.cycle.scheduled, commerce.recurrence.cycle.settled_by_held_credit, commerce.recurrence.denied, commerce.recurrence.requested, commerce.recurrence.settlement_held, commerce.recurrence.settlement_hold_overdue, commerce.recurrence.settlement_hold_resolved, commerce.recurrence.settlement_possible_double_credit, commerce.rinne.observed, commerce.spend.failed, commerce.spend.settled, commerce.ted_in.succeeded, dda.boleto.registered, dda.subscription.activated, dda.subscription.deleted, dda.subscription.deletion_failed, dda.subscription.failed, gate.paywall.charged, mandate.binding_declined, mandate.binding_pending, mandate.binding_restored, oauth.consent_denied, oauth.grant_created, oauth.grant_replaced, oauth.grant_revoked, payable.batch.completed, payable.batch.item_executed, payable.batch.item_refused, payable.rejected, project.archived, project.unarchived, proxy_call.failed, proxy_call.succeeded, sandbox.provisioning.account_bound, sandbox.provisioning.initial_credit, sandbox.provisioning.pix_key_registered, sandbox.provisioning.resumed, session.closed, space_credential_revocation.requested, spaces_consent.accepted, spaces_customer_account.resumed, spaces_customer_account.suspended, system.health.degraded, system.health.recovered, tool_call.failed, tool_call.succeeded, trigger.delivery.failed, trigger.paused_automatically, trigger.test_fire, user.signed_up, wallet.balance.below, whatsapp.daily_cap.changed, whatsapp.pin_threshold.changed. */
                         event: string;
                         server_id?: string;
                         /**
@@ -3049,7 +3049,7 @@ export interface paths {
                         "application/json": {
                             error: {
                                 /** @enum {string} */
-                                code: "fund_requires_test_project" | "reverse_requires_test_project" | "ledger_entry_reference_invalid" | "ledger_entry_reference_mismatch" | "reverse_exceeds_original" | "hold_already_resolved";
+                                code: "fund_requires_test_project" | "reverse_requires_test_project" | "ledger_entry_reference_invalid" | "ledger_entry_reference_mismatch" | "reverse_exceeds_original" | "hold_already_resolved" | "outflow_outside_balance_control";
                                 message: string;
                                 details?: {
                                     [key: string]: unknown;
@@ -3873,6 +3873,11 @@ export interface paths {
                                 external_ref: string | null;
                                 /** @description On a hold, its own id; on a release/debit/fee, the hold it settles. */
                                 hold_ref: string | null;
+                                /**
+                                 * @description On a hold: `open` (reserved, outcome pending), `uncertain` (reserved because the payment's outcome is unknown: pinned `psp_dispatch_uncertain`, waiting for reconciliation, never resent) or `resolved` (a release or debit settled it). Null on every other kind.
+                                 * @enum {string|null}
+                                 */
+                                hold_state: "open" | "uncertain" | "resolved" | null;
                                 receipt_id: string | null;
                                 authorization: string | null;
                                 /**
@@ -3930,6 +3935,21 @@ export interface paths {
                                 balance_after_minor: string;
                                 /** @description True on an entry of a wallet GET /v1/account/balances does not sum: the simulator's residue (its legacy test funding among it) of a Test project with its own bound account, or every entry of one the own-account rule reaches with no account yet. Shown with its own origin, never counted in the account's balance; false everywhere else. */
                                 outside_account_balance: boolean;
+                                /** @description On a Pix or TED credit (FUND): who paid it, from the bank's delivery (0509 ledger_entry_parties, written with the credit since 04/12/2026). Null on every other entry, and on a credit received before that with no recovered payer: never inferred. */
+                                payer: {
+                                    /** @description The payer's name as the bank sent it. */
+                                    name: string | null;
+                                    /** @description CPF masked as the statement masks it (`***.456.789-**`); a CNPJ whole. The full CPF is never stored. */
+                                    document_masked: string | null;
+                                    /** @enum {string} */
+                                    document_kind: "cpf" | "cnpj" | "unknown";
+                                    /** @description The payer's institution as an ISPB code. */
+                                    bank_ispb: string | null;
+                                    /** @description That institution's name from the BCB Pix participant list; null when the code is not on it. */
+                                    bank_name: string | null;
+                                    /** @description True when the payer's document is the receiving account's (money between the holder's own accounts); null when either is missing. */
+                                    same_holder: boolean | null;
+                                } | null;
                             }[];
                             next_before: string | null;
                         };
@@ -12663,10 +12683,10 @@ export interface paths {
                                 ready: boolean;
                                 requirements: {
                                     /**
-                                     * @description Two items appear only for pomelo_brl on a company (PJ) account. `issuer_capability_pending`: blocked, actor `org_admin`, reason `pomelo_pj_authority_source`; no approved onboarding records who acts for the company at Pomelo (its legal representative), and nothing on the company's side unblocks it now (refusal `card_issuer_unavailable`, with the programs that are available). `verify_company_representative`: actor `company_signatory`; pending, reason `representative_onboarding_required`, until that recorded representative completes their own onboarding (their CPF) in the dashboard; done once a member is the representative.
+                                     * @description `company_account_bound` appears only for rain_usd on a company (PJ) holder: account first, card after. It is done when the project's own account is bound and open, held by the org with its recorded CNPJ, and the company is its holder; otherwise blocked, actor `company_signatory`, with the missing link as `reason` (`company_account_not_bound`, `company_account_holder_unproven`, `company_not_account_holder`, `company_account_holder_unrecorded`) and the issue refused 409 `card_company_account_not_bound` before anything is sent to the issuer. Two items appear only for pomelo_brl on a company (PJ) account. `issuer_capability_pending`: blocked, actor `org_admin`, reason `pomelo_pj_authority_source`; no approved onboarding records who acts for the company at Pomelo (its legal representative), and nothing on the company's side unblocks it now (refusal `card_issuer_unavailable`, with the programs that are available). `verify_company_representative`: actor `company_signatory`; pending, reason `representative_onboarding_required`, until that recorded representative completes their own onboarding (their CPF) in the dashboard; done once a member is the representative.
                                      * @enum {string}
                                      */
-                                    kind: "environment" | "integration_connected" | "issuer_capability_pending" | "verify_company_representative" | "bind_key_to_mandate" | "complete_holder_profile" | "issuer_kyc" | "accept_terms" | "authorize_automated_issuance";
+                                    kind: "environment" | "integration_connected" | "issuer_capability_pending" | "verify_company_representative" | "company_account_bound" | "bind_key_to_mandate" | "complete_holder_profile" | "issuer_kyc" | "accept_terms" | "authorize_automated_issuance";
                                     /** @enum {string} */
                                     status: "done" | "pending" | "blocked" | "not_applicable";
                                     /** @enum {string} */
@@ -47903,7 +47923,7 @@ export interface paths {
                     "application/json": {
                         file_ids?: string[];
                         items?: {
-                            /** @description A Pix key: CPF, CNPJ, e-mail, phone (typed with or without +55) or random (EVP). */
+                            /** @description A Pix key: CPF, CNPJ (numeric or alphanumeric), e-mail, mobile phone (typed with or without +55) or random (EVP). */
                             pix_key?: string;
                             /** @description A boleto's digitable line (47 or 48 digits) or barcode (44). */
                             boleto_line?: string;
@@ -48955,7 +48975,7 @@ export interface paths {
                         expected_version: number;
                         file_ids?: string[];
                         items?: {
-                            /** @description A Pix key: CPF, CNPJ, e-mail, phone (typed with or without +55) or random (EVP). */
+                            /** @description A Pix key: CPF, CNPJ (numeric or alphanumeric), e-mail, mobile phone (typed with or without +55) or random (EVP). */
                             pix_key?: string;
                             /** @description A boleto's digitable line (47 or 48 digits) or barcode (44). */
                             boleto_line?: string;
@@ -50090,6 +50110,134 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "statement_not_reconciled";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The renderer (the hosted browser worker) is not configured or did not answer. Retriable; `Retry-After` is set. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "document_renderer_unavailable";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/pix-qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's static Pix QR card (PNG) and its copia-e-cola
+         * @description A card with the static Pix QR of the project's own account, to share: the QR, the holder, the institution and the whole receiving key (a random key first, then CNPJ, CPF, phone, e-mail, of the keys the bank lists). The copia-e-cola is built by CodeSpar from the key (BCB BR Code, txid `***`), never minted at the provider, and rides the `X-CodeSpar-Pix-Copia-E-Cola` header. Without `amount_minor` the payer types the amount; with it the QR fixes it. A Pix paid to it arrives as a Pix to the account's key. Read-only.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description `png` (600x828 at 2x). */
+                    format?: "png";
+                    /** @description A fixed amount in cents; omit for an open amount. */
+                    amount_minor?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The card (PNG). */
+                200: {
+                    headers: {
+                        /** @description SHA-256 of the document's structured content (the model the template renders). The same receipt answers the same value on every call. */
+                        "X-CodeSpar-Document-Sha256"?: string;
+                        /** @description The copia-e-cola the QR encodes. */
+                        "X-CodeSpar-Pix-Copia-E-Cola"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+                /** @description `format` is not `png` (`document_format_invalid`), or `amount_minor` is not a positive whole number of cents (`invalid_args`). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "document_format_invalid" | "invalid_args";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The project has no own account yet (`pix_qr_account_missing`), or the account has no Pix key (`pix_qr_no_key`). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "pix_qr_account_missing" | "pix_qr_no_key";
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            /** @description Echoes the `X-Request-Id` header when the request carried one. */
+                            request_id: string | null;
+                        };
+                    };
+                };
+                /** @description The bank did not answer the account's Pix keys. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                /** @enum {string} */
+                                code: "pix_qr_keys_unavailable";
                                 message: string;
                                 details?: {
                                     [key: string]: unknown;
@@ -58023,6 +58171,8 @@ export interface components {
             balance_minor: string;
             /** @description bigint as string */
             available_minor: string;
+            /** @description bigint as string: what open holds keep from being spent (a card's authorizations, payments in flight); balance_minor = reserved_minor + available_minor. Returned by GET /v1/wallets/{id}. */
+            reserved_minor?: string;
             /** Format: date-time */
             updated_at: string;
         };
@@ -58064,6 +58214,11 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
+            /**
+             * @description GET /v1/wallets/{id}/ledger only. On a hold: `open` (reserved, outcome pending), `uncertain` (reserved because the payment's outcome is unknown: pinned `psp_dispatch_uncertain`, waiting for reconciliation, never resent) or `resolved` (a release or debit settled it). Null on every other kind.
+             * @enum {string|null}
+             */
+            hold_state?: "open" | "uncertain" | "resolved" | null;
         };
         WalletFundingSource: {
             wallet_id: string;

@@ -1189,13 +1189,20 @@ export type CardResult = CardIssueResult | CardView | CardList;
 
 /* ── GET /v1/cards/readiness ─────────────────────────────────── */
 
-/** The pending-action kinds plus the two admin/environment checks. */
+/**
+ * The pending-action kinds plus the admin/environment checks.
+ * `company_account_bound` (rain_usd, company holder only): done when the
+ * project's own account is bound, open and held by the company; otherwise
+ * `blocked` (actor `company_signatory`) with the missing link as `reason`,
+ * and issue is refused 409 `card_company_account_not_bound`.
+ */
 export type CardRequirementKind =
   | CardPendingActionKind
   | "integration_connected"
   | "environment"
   | "issuer_capability_pending"
-  | "verify_company_representative";
+  | "verify_company_representative"
+  | "company_account_bound";
 
 export type CardRequirementStatus = "done" | "pending" | "blocked" | "not_applicable";
 
