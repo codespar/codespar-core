@@ -151,6 +151,7 @@ const PINNED_COMMANDS = [
   "account sessions → GET /v1/account/sessions",
   "account test-balance → GET /v1/account/test-balance",
   "account statement → GET /v1/account/statement",
+  "account pix-qr → GET /v1/account/pix-qr",
   "gate stats → GET /v1/gate/stats",
   "meters list → GET /v1/meters",
   "meters create → POST /v1/meters",

@@ -1,8 +1,8 @@
 {
   "snapshot": {
     "source": "https://api.codespar.dev/openapi.json",
-    "fetched_at": "2026-12-06T23:26:25.805Z",
-    "sha256": "9c8e8a77dcdc1a7be636508e8e5bf3f19c35223749e1a2992bec3de737056244",
+    "fetched_at": "2026-12-07T02:15:05.838Z",
+    "sha256": "ea9b406d9484edc6addde64506ba81a602d611c4f20921d7c4178ea6938b0603",
     "etag": null,
     "last_modified": null,
     "info": {
@@ -8870,6 +8870,18 @@
                               ],
                               "description": "Where `payee_name` came from."
                             },
+                            "payee_document_kind": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "cpf",
+                                "cnpj",
+                                "unknown"
+                              ],
+                              "description": "On a payment's DEBIT: whether the account it credited belongs to a person (`cpf`) or a company (`cnpj`), read from the masked document the provider answered about the destination (the same record as `payee_name` with source `dict` or `credit_party`). `unknown` when that record has a document of another shape; null when it has none, on every other entry, and on a payment sealed before the provider's answer was recorded: never inferred from a name or a key. The stored `category` is not changed by it: a client that labels a Pix to a person apart from a supplier reads this field."
+                            },
                             "triggered_by": {
                               "type": [
                                 "object",
@@ -9011,6 +9023,7 @@
                             "executor_provider",
                             "payee_name",
                             "payee_name_source",
+                            "payee_document_kind",
                             "triggered_by",
                             "balance_after_minor",
                             "outside_account_balance",
@@ -114985,6 +114998,18 @@
                                     "null"
                                   ],
                                   "description": "The boleto's effective value or a static BR Code's amount; never loose text."
+                                },
+                                "competencia": {
+                                  "type": "string",
+                                  "description": "YYYY-MM, the month a tax guide pays for, after a \"Competência\" or \"Período de apuração\" label. Absent when the page printed none."
+                                },
+                                "inscricao": {
+                                  "type": "string",
+                                  "description": "The municipal, state or property registration after its label, as printed. Absent when the page printed none."
+                                },
+                                "codigo_receita": {
+                                  "type": "string",
+                                  "description": "The revenue code after a \"Código da receita\" or \"Código do tributo\" label. Absent when the page printed none."
                                 }
                               },
                               "required": [
@@ -115700,6 +115725,18 @@
                                     "null"
                                   ],
                                   "description": "The boleto's effective value or a static BR Code's amount; never loose text."
+                                },
+                                "competencia": {
+                                  "type": "string",
+                                  "description": "YYYY-MM, the month a tax guide pays for, after a \"Competência\" or \"Período de apuração\" label. Absent when the page printed none."
+                                },
+                                "inscricao": {
+                                  "type": "string",
+                                  "description": "The municipal, state or property registration after its label, as printed. Absent when the page printed none."
+                                },
+                                "codigo_receita": {
+                                  "type": "string",
+                                  "description": "The revenue code after a \"Código da receita\" or \"Código do tributo\" label. Absent when the page printed none."
                                 }
                               },
                               "required": [
@@ -116581,6 +116618,18 @@
                                     "null"
                                   ],
                                   "description": "The boleto's effective value or a static BR Code's amount; never loose text."
+                                },
+                                "competencia": {
+                                  "type": "string",
+                                  "description": "YYYY-MM, the month a tax guide pays for, after a \"Competência\" or \"Período de apuração\" label. Absent when the page printed none."
+                                },
+                                "inscricao": {
+                                  "type": "string",
+                                  "description": "The municipal, state or property registration after its label, as printed. Absent when the page printed none."
+                                },
+                                "codigo_receita": {
+                                  "type": "string",
+                                  "description": "The revenue code after a \"Código da receita\" or \"Código do tributo\" label. Absent when the page printed none."
                                 }
                               },
                               "required": [
@@ -117485,6 +117534,18 @@
                                     "null"
                                   ],
                                   "description": "The boleto's effective value or a static BR Code's amount; never loose text."
+                                },
+                                "competencia": {
+                                  "type": "string",
+                                  "description": "YYYY-MM, the month a tax guide pays for, after a \"Competência\" or \"Período de apuração\" label. Absent when the page printed none."
+                                },
+                                "inscricao": {
+                                  "type": "string",
+                                  "description": "The municipal, state or property registration after its label, as printed. Absent when the page printed none."
+                                },
+                                "codigo_receita": {
+                                  "type": "string",
+                                  "description": "The revenue code after a \"Código da receita\" or \"Código do tributo\" label. Absent when the page printed none."
                                 }
                               },
                               "required": [
@@ -118535,6 +118596,18 @@
                                     "null"
                                   ],
                                   "description": "The boleto's effective value or a static BR Code's amount; never loose text."
+                                },
+                                "competencia": {
+                                  "type": "string",
+                                  "description": "YYYY-MM, the month a tax guide pays for, after a \"Competência\" or \"Período de apuração\" label. Absent when the page printed none."
+                                },
+                                "inscricao": {
+                                  "type": "string",
+                                  "description": "The municipal, state or property registration after its label, as printed. Absent when the page printed none."
+                                },
+                                "codigo_receita": {
+                                  "type": "string",
+                                  "description": "The revenue code after a \"Código da receita\" or \"Código do tributo\" label. Absent when the page printed none."
                                 }
                               },
                               "required": [
@@ -119494,6 +119567,18 @@
                                     "null"
                                   ],
                                   "description": "The boleto's effective value or a static BR Code's amount; never loose text."
+                                },
+                                "competencia": {
+                                  "type": "string",
+                                  "description": "YYYY-MM, the month a tax guide pays for, after a \"Competência\" or \"Período de apuração\" label. Absent when the page printed none."
+                                },
+                                "inscricao": {
+                                  "type": "string",
+                                  "description": "The municipal, state or property registration after its label, as printed. Absent when the page printed none."
+                                },
+                                "codigo_receita": {
+                                  "type": "string",
+                                  "description": "The revenue code after a \"Código da receita\" or \"Código do tributo\" label. Absent when the page printed none."
                                 }
                               },
                               "required": [
@@ -120476,6 +120561,18 @@
                                     "null"
                                   ],
                                   "description": "The boleto's effective value or a static BR Code's amount; never loose text."
+                                },
+                                "competencia": {
+                                  "type": "string",
+                                  "description": "YYYY-MM, the month a tax guide pays for, after a \"Competência\" or \"Período de apuração\" label. Absent when the page printed none."
+                                },
+                                "inscricao": {
+                                  "type": "string",
+                                  "description": "The municipal, state or property registration after its label, as printed. Absent when the page printed none."
+                                },
+                                "codigo_receita": {
+                                  "type": "string",
+                                  "description": "The revenue code after a \"Código da receita\" or \"Código do tributo\" label. Absent when the page printed none."
                                 }
                               },
                               "required": [

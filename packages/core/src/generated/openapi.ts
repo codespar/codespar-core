@@ -1,5 +1,5 @@
 // GENERATED FILE — do not edit.
-// Source: openapi-snapshot.json (sha256 9c8e8a77dcdc1a7be636508e8e5bf3f19c35223749e1a2992bec3de737056244, fetched 2026-12-06T23:26:25.805Z
+// Source: openapi-snapshot.json (sha256 ea9b406d9484edc6addde64506ba81a602d611c4f20921d7c4178ea6938b0603, fetched 2026-12-07T02:15:05.838Z
 //         from https://api.codespar.dev/openapi.json, API 0.3.0).
 // Regenerate: npm run spec:generate (in packages/core)
 export interface paths {
@@ -3917,6 +3917,11 @@ export interface paths {
                                  * @enum {string|null}
                                  */
                                 payee_name_source: "dict" | "credit_party" | "br_code" | null;
+                                /**
+                                 * @description On a payment's DEBIT: whether the account it credited belongs to a person (`cpf`) or a company (`cnpj`), read from the masked document the provider answered about the destination (the same record as `payee_name` with source `dict` or `credit_party`). `unknown` when that record has a document of another shape; null when it has none, on every other entry, and on a payment sealed before the provider's answer was recorded: never inferred from a name or a key. The stored `category` is not changed by it: a client that labels a Pix to a person apart from a supplier reads this field.
+                                 * @enum {string|null}
+                                 */
+                                payee_document_kind: "cpf" | "cnpj" | "unknown" | null;
                                 /** @description On a payment's DEBIT: who triggered the tool call that made the payment (its `actor`, 0408), found by the call's own attempt or receipt id. Null when no recorded call matches: a payment from the dashboard's own buttons, or one made before 0408. Never filled in from the mandate's agent. */
                                 triggered_by: {
                                     /**
@@ -48067,6 +48072,12 @@ export interface paths {
                                     due_date: string | null;
                                     /** @description The boleto's effective value or a static BR Code's amount; never loose text. */
                                     amount_minor: number | null;
+                                    /** @description YYYY-MM, the month a tax guide pays for, after a "Competência" or "Período de apuração" label. Absent when the page printed none. */
+                                    competencia?: string;
+                                    /** @description The municipal, state or property registration after its label, as printed. Absent when the page printed none. */
+                                    inscricao?: string;
+                                    /** @description The revenue code after a "Código da receita" or "Código do tributo" label. Absent when the page printed none. */
+                                    codigo_receita?: string;
                                 } | null;
                                 /** @enum {string} */
                                 state: "needs_complement" | "resolving" | "ready" | "excluded" | "rejected" | "dispatching" | "executed" | "refused" | "uncertain";
@@ -48243,6 +48254,12 @@ export interface paths {
                                     due_date: string | null;
                                     /** @description The boleto's effective value or a static BR Code's amount; never loose text. */
                                     amount_minor: number | null;
+                                    /** @description YYYY-MM, the month a tax guide pays for, after a "Competência" or "Período de apuração" label. Absent when the page printed none. */
+                                    competencia?: string;
+                                    /** @description The municipal, state or property registration after its label, as printed. Absent when the page printed none. */
+                                    inscricao?: string;
+                                    /** @description The revenue code after a "Código da receita" or "Código do tributo" label. Absent when the page printed none. */
+                                    codigo_receita?: string;
                                 } | null;
                                 /** @enum {string} */
                                 state: "needs_complement" | "resolving" | "ready" | "excluded" | "rejected" | "dispatching" | "executed" | "refused" | "uncertain";
@@ -48514,6 +48531,12 @@ export interface paths {
                                     due_date: string | null;
                                     /** @description The boleto's effective value or a static BR Code's amount; never loose text. */
                                     amount_minor: number | null;
+                                    /** @description YYYY-MM, the month a tax guide pays for, after a "Competência" or "Período de apuração" label. Absent when the page printed none. */
+                                    competencia?: string;
+                                    /** @description The municipal, state or property registration after its label, as printed. Absent when the page printed none. */
+                                    inscricao?: string;
+                                    /** @description The revenue code after a "Código da receita" or "Código do tributo" label. Absent when the page printed none. */
+                                    codigo_receita?: string;
                                 } | null;
                                 /** @enum {string} */
                                 state: "needs_complement" | "resolving" | "ready" | "excluded" | "rejected" | "dispatching" | "executed" | "refused" | "uncertain";
@@ -48789,6 +48812,12 @@ export interface paths {
                                     due_date: string | null;
                                     /** @description The boleto's effective value or a static BR Code's amount; never loose text. */
                                     amount_minor: number | null;
+                                    /** @description YYYY-MM, the month a tax guide pays for, after a "Competência" or "Período de apuração" label. Absent when the page printed none. */
+                                    competencia?: string;
+                                    /** @description The municipal, state or property registration after its label, as printed. Absent when the page printed none. */
+                                    inscricao?: string;
+                                    /** @description The revenue code after a "Código da receita" or "Código do tributo" label. Absent when the page printed none. */
+                                    codigo_receita?: string;
                                 } | null;
                                 /** @enum {string} */
                                 state: "needs_complement" | "resolving" | "ready" | "excluded" | "rejected" | "dispatching" | "executed" | "refused" | "uncertain";
@@ -49113,6 +49142,12 @@ export interface paths {
                                     due_date: string | null;
                                     /** @description The boleto's effective value or a static BR Code's amount; never loose text. */
                                     amount_minor: number | null;
+                                    /** @description YYYY-MM, the month a tax guide pays for, after a "Competência" or "Período de apuração" label. Absent when the page printed none. */
+                                    competencia?: string;
+                                    /** @description The municipal, state or property registration after its label, as printed. Absent when the page printed none. */
+                                    inscricao?: string;
+                                    /** @description The revenue code after a "Código da receita" or "Código do tributo" label. Absent when the page printed none. */
+                                    codigo_receita?: string;
                                 } | null;
                                 /** @enum {string} */
                                 state: "needs_complement" | "resolving" | "ready" | "excluded" | "rejected" | "dispatching" | "executed" | "refused" | "uncertain";
@@ -49420,6 +49455,12 @@ export interface paths {
                                     due_date: string | null;
                                     /** @description The boleto's effective value or a static BR Code's amount; never loose text. */
                                     amount_minor: number | null;
+                                    /** @description YYYY-MM, the month a tax guide pays for, after a "Competência" or "Período de apuração" label. Absent when the page printed none. */
+                                    competencia?: string;
+                                    /** @description The municipal, state or property registration after its label, as printed. Absent when the page printed none. */
+                                    inscricao?: string;
+                                    /** @description The revenue code after a "Código da receita" or "Código do tributo" label. Absent when the page printed none. */
+                                    codigo_receita?: string;
                                 } | null;
                                 /** @enum {string} */
                                 state: "needs_complement" | "resolving" | "ready" | "excluded" | "rejected" | "dispatching" | "executed" | "refused" | "uncertain";
@@ -49734,6 +49775,12 @@ export interface paths {
                                     due_date: string | null;
                                     /** @description The boleto's effective value or a static BR Code's amount; never loose text. */
                                     amount_minor: number | null;
+                                    /** @description YYYY-MM, the month a tax guide pays for, after a "Competência" or "Período de apuração" label. Absent when the page printed none. */
+                                    competencia?: string;
+                                    /** @description The municipal, state or property registration after its label, as printed. Absent when the page printed none. */
+                                    inscricao?: string;
+                                    /** @description The revenue code after a "Código da receita" or "Código do tributo" label. Absent when the page printed none. */
+                                    codigo_receita?: string;
                                 } | null;
                                 /** @enum {string} */
                                 state: "needs_complement" | "resolving" | "ready" | "excluded" | "rejected" | "dispatching" | "executed" | "refused" | "uncertain";

@@ -1,5 +1,5 @@
 // GENERATED FILE — do not edit.
-// Source: openapi-snapshot.json (sha256 9c8e8a77dcdc1a7be636508e8e5bf3f19c35223749e1a2992bec3de737056244, fetched 2026-12-06T23:26:25.805Z
+// Source: openapi-snapshot.json (sha256 ea9b406d9484edc6addde64506ba81a602d611c4f20921d7c4178ea6938b0603, fetched 2026-12-07T02:15:05.838Z
 //         from https://api.codespar.dev/openapi.json, API 0.3.0).
 // Regenerate: npm run spec:generate (in packages/core)
 import type { ApiOperationRef } from "../api/types.js";
