@@ -151,6 +151,7 @@ const PINNED_COMMANDS = [
   "account sessions → GET /v1/account/sessions",
   "account test-balance → GET /v1/account/test-balance",
   "account statement → GET /v1/account/statement",
+  "account pix-qr → GET /v1/account/pix-qr",
   "gate stats → GET /v1/gate/stats",
   "meters list → GET /v1/meters",
   "meters create → POST /v1/meters",
@@ -237,6 +238,7 @@ const PINNED_COMMANDS = [
   "payment-links get → GET /v1/payment-links/{id}",
   "payment-links delete → DELETE /v1/payment-links/{id}",
   "payment-links update → PATCH /v1/payment-links/{id}",
+  "integrations card-issuing → GET /v1/integrations/card-issuing",
 ];
 
 
