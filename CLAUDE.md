@@ -24,7 +24,8 @@ strategic context.
   Keep the TS types, the Python package, and the backend in lockstep —
   drift between SDKs is the loudest way to break trust.
 - **Current SDK shape**: `CodeSpar.create(userId, { preset, servers,
-  manageConnections, projectId, metadata })` returns a `Session`
+  manageConnections, projectId, mocks })` returns a `Session` (`metadata`
+  is deprecated and has no effect; it goes in the next major)
   exposing `tools`, `execute`, `proxyExecute`, `send`, `sendStream`,
   `authorize`, `connections`, `close`.
 

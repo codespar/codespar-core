@@ -113,7 +113,6 @@ export async function createSession(
 
   const req: CreateSessionRequest = {
     servers: config.servers ?? presetToServers(config.preset),
-    metadata: config.metadata,
     projectId: config.projectId ?? deps.projectId,
   };
 

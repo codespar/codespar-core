@@ -53,11 +53,19 @@ class SessionConfig:
     (``asaas__create_payment``) reaches the backend unrewritten and
     surfaces as ``mocks_invalid``. Requires a ``csk_test_*`` key
     against a ``test``-environment project.
+
+    ``metadata`` is deprecated and has no effect: the API does not
+    accept it on ``POST /v1/sessions`` and drops it, so nothing is
+    stored on the session or reaches its tool calls. It is kept only so
+    existing code keeps working, and it will be removed in the next
+    major version. To tell sessions apart, use the ``user_id`` passed
+    to ``create``.
     """
 
     servers: list[str] | None = None
     preset: Preset | None = None
     manage_connections: ManageConnections | None = None
+    # Deprecated, no effect (see the class docstring); removed in the next major version.
     metadata: dict[str, str] | None = None
     project_id: str | None = None
     mocks: dict[str, MockValue] | None = None
