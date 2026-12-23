@@ -160,6 +160,9 @@ class AsyncCodeSpar:
         project_id = resolved.project_id or self._project_id
 
         body: dict[str, object] = {"servers": servers, "user_id": user_id}
+        # Deprecated: the API drops `metadata` on session creation, so it has
+        # no effect (SessionConfig). Still forwarded to keep the wire body
+        # unchanged until the next major version removes the field.
         if resolved.metadata:
             body["metadata"] = resolved.metadata
         # Forward mocks verbatim — including the empty dict, which the

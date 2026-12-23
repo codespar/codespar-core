@@ -290,7 +290,7 @@ export class CodeSpar {
    * Create a new session for a user.
    *
    * @param userId - Unique user identifier
-   * @param config - Session configuration (servers, preset, metadata)
+   * @param config - Session configuration (servers, preset, projectId, mocks)
    * @param opts   - Per-call timeout/abort for the POST /v1/sessions
    *                 request itself; overrides the client default
    *                 (parity with the Python client's create(timeout=)).
