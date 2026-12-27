@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Deprecated
+
+- `SessionConfig.metadata` has no effect: the API does not accept it on
+  `POST /v1/sessions` and drops it, so nothing is stored on the session or
+  reaches its tool calls. It is still forwarded, so the request body does not
+  change, and it will be removed in the next major version. To tell sessions
+  apart, use the `user_id` passed to `create`.
+
 ### Added
 
 - `cs.research` (create, get over `/v1/shop/agent/research`) and
