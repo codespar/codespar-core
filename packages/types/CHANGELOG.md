@@ -1,5 +1,13 @@
 # @codespar/types — CHANGELOG
 
+## 0.11.10 — 2026-12-27
+
+### Deprecated
+
+- `CreateSessionRequest.metadata` has no effect: the SDK does not send it to
+  `POST /v1/sessions` and the API does not store it. It will be removed in the
+  next major version.
+
 ## 0.11.9 — 2026-11-21
 
 ### Added

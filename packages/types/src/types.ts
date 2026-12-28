@@ -1320,6 +1320,10 @@ export type MockValue = MockObject | MockObject[];
 
 export interface CreateSessionRequest {
   servers: string[];
+  /**
+   * @deprecated Has no effect: not sent to `POST /v1/sessions` and not stored by
+   * the API. Will be removed in the next major version.
+   */
   metadata?: Record<string, string>;
   projectId?: string;
   /**

@@ -1,5 +1,16 @@
 # @codespar/sdk — CHANGELOG
 
+## 0.16.33 — 2026-12-27
+
+### Deprecated
+
+- `SessionConfig.metadata` has no effect. The SDK no longer sends it to
+  `POST /v1/sessions`, and the API never stored it, so it never reached the
+  session or its tool calls. It is still accepted so existing code keeps
+  compiling and existing configs keep validating, and it will be removed in
+  the next major version. To tell sessions apart, use the `userId` passed to
+  `create()`.
+
 ## 0.16.32 — 2026-11-24
 
 ### Changed

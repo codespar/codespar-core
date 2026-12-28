@@ -33,7 +33,13 @@ export interface SessionConfig {
     /** Timeout in ms for connection wait. Default: 30000 */
     timeout?: number;
   };
-  /** Metadata attached to every tool call in this session */
+  /**
+   * @deprecated Has no effect. The SDK does not send it to `POST /v1/sessions`
+   * and the API does not store it, so nothing reaches the session or its tool
+   * calls. It is accepted only so existing code keeps compiling, and it will be
+   * removed in the next major version. To tell sessions apart, use the `userId`
+   * passed to `create()`.
+   */
   metadata?: Record<string, string>;
   /** Optional project scope. Defaults to the org's default project when omitted. */
   projectId?: string;
@@ -131,6 +137,7 @@ export const SessionConfigSchema = z.object({
       timeout: z.number().optional(),
     })
     .optional(),
+  // Deprecated, no effect (SessionConfig.metadata); still accepted so existing configs validate.
   metadata: z.record(z.string(), z.string()).optional(),
   projectId: z.string().regex(PROJECT_ID_REGEX).optional(),
   mocks: z.record(z.string(), MockValueSchema).optional(),
